@@ -84,6 +84,19 @@
   .kpi small{display:block;color:var(--muted);font-size:11px;margin-bottom:2px}
   .kpi b{font-size:15px;font-weight:600}
   .num{font-variant-numeric:tabular-nums;letter-spacing:-.2px}
+  .income-setup h2{font-size:17px}
+  .income-setup p{margin-top:6px}
+  .income-setup .btn.ghost{margin-top:8px;padding:10px;font-size:13px}
+  .income-spent{margin-top:10px;padding-top:10px;border-top:1px solid var(--line)}
+  .spend-head{margin-bottom:3px}
+  .spend-plot{display:grid;grid-template-columns:repeat(var(--days), minmax(0,1fr));align-items:end;gap:2px;height:94px;margin-top:10px;border-bottom:1px solid var(--line);background:repeating-linear-gradient(to top,transparent 0,transparent calc(50% - 1px),var(--line) calc(50% - 1px),var(--line) 50%)}
+  .spend-plot span{height:var(--h);background:var(--green2);border-radius:3px 3px 0 0}
+  .spend-plot span:not([data-zero]){min-height:2px}
+  .spend-axis{color:var(--muted);display:grid;grid-template-columns:repeat(var(--days), minmax(0,1fr));font-size:11px;margin:3px 0 6px;text-align:center}
+  .spend-details{margin-top:10px;font-size:13px}
+  .spend-details summary{cursor:pointer;color:var(--green2);padding:4px 0}
+  .spend-details ul{list-style:none;margin:5px 0 0;padding:0}
+  .spend-details li{padding:5px 0;border-top:1px solid var(--line)}
 
   .catrow{display:flex;align-items:center;gap:11px;padding:9px 0}
   .catrow + .catrow{border-top:1px solid var(--line)}
@@ -339,7 +352,7 @@ function uid(p){ return (p||'m') + Date.now().toString(36) + Math.random().toStr
 
 /* ============ الحالة ============ */
 function emptyState(){
-  return { v:2, movements:[], budgets:{}, savings:{}, commitments:[], goal:null, lastCat:{expense:'food', income:'salary'} };
+  return { v:2, movements:[], budgets:{}, savings:{}, zeroIncomeMonths:{}, commitments:[], goal:null, lastCat:{expense:'food', income:'salary'} };
 }
 function normalizeState(s){
   const base = emptyState();
@@ -358,6 +371,8 @@ function normalizeState(s){
     })) : [],
     budgets: (s.budgets && typeof s.budgets === 'object') ? s.budgets : {},
     savings: (s.savings && typeof s.savings === 'object') ? s.savings : {},
+    zeroIncomeMonths: Object.fromEntries(Object.entries(s.zeroIncomeMonths || {})
+      .filter(([key, value]) => /^\d{4}-(0[1-9]|1[0-2])$/.test(key) && value === true)),
     commitments: Array.isArray(s.commitments) ? s.commitments.filter(c => c && isFinite(Number(c.amount))).map(c => ({
       id: c.id || uid('c'),
       name: (c.name||'').toString().slice(0,60) || 'التزام',
@@ -440,6 +455,7 @@ function calc(key){
   const unpaid = due.filter(c => !c.paid);
   const committedBills = unpaid.reduce((s,c) => s + c.amount, 0);
 
+  const incomeKnown = mv.some(m => m.type === 'income' && m.amount > 0) || state.zeroIncomeMonths[key] === true;
   const balance = income - expense;
   const committed = savings + committedBills;
   const safe = Math.min(balance, balance - committed);
@@ -450,7 +466,7 @@ function calc(key){
   const avg = elapsed > 0 ? expense / elapsed : 0;
 
   return {
-    key, mv, count: mv.length, income, expense, balance, savings, committed, committedBills,
+    key, mv, count: mv.length, income, incomeKnown, expense, balance, savings, committed, committedBills,
     due, unpaidBills: unpaid, safe,
     byCat, byCatIn, todaySpend, elapsed, remaining, dim, avg,
     assigned, unassigned: income - assigned,
@@ -528,6 +544,42 @@ function nextSeven(c){
   return c.unpaidBills.filter(x => x.dueDate >= t && x.dueDate <= end).sort((a,b) => a.dueDate.localeCompare(b.dueDate));
 }
 
+function monthlyIncomeHTML(c){
+  return `<section class="card income-setup" aria-labelledby="income-setup-title">
+    <h2 id="income-setup-title">شحال هو المدخول ديالك هاد الشهر؟</h2>
+    <p class="hint">كتب مجموع المدخول اللي توصّلتي به ف ${monthName(c.key)} باش نحسبو الرصيد. إلا تزاد مدخول آخر من بعد، سجّلو بوحدو.</p>
+    <form id="monthlyIncomeForm">
+      <label class="amount" for="monthlyIncome"><input id="monthlyIncome" inputmode="decimal" autocomplete="off" dir="ltr" placeholder="0" aria-label="المدخول ديال هاد الشهر" required><span>د.م</span></label>
+      <button class="btn primary" type="submit">سجّل المدخول</button>
+      <button class="btn ghost" type="button" data-act="zero-income">ما عنديش دخل هاد الشهر</button>
+    </form>
+    <div class="row hint income-spent"><span>المصروف المسجّل</span><b class="num">${fmt(c.expense)} د.م</b></div>
+  </section>`;
+}
+
+function spendingChartHTML(c){
+  const days = Array(c.dim).fill(0);
+  for(const m of c.mv){
+    const day = Number(m.date.slice(8,10));
+    if(m.type === 'expense' && day >= 1 && day <= c.dim) days[day-1] += m.amount;
+  }
+  const max = Math.max(0, ...days);
+  return `<section class="card spend-card" aria-labelledby="spend-chart-title">
+    <h2 id="spend-chart-title" class="spend-head">المصروف نهار بنهار <span class="muted num">${fmt(c.expense)} د.م</span></h2>
+    ${max > 0 ? `
+    <div class="spend-plot" dir="ltr" style="--days:${c.dim}" aria-hidden="true">
+      ${days.map(value => `<span ${value > 0 ? '' : 'data-zero'} style="--h:${Math.max(0, value) / max * 100}%"></span>`).join('')}
+    </div>
+    <div class="spend-axis num" dir="ltr" style="--days:${c.dim}" aria-hidden="true">
+      ${[1,10,20,c.dim].map(day => `<span style="grid-column:${day}">${day}</span>`).join('')}
+    </div>
+    <div class="hint">كل عمود كيبين شحال تصرف فنهار واحد · أعلى نهار: ${fmt(max)} د.م</div>
+    <details class="spend-details"><summary>المبالغ حسب النهار</summary><ul>
+      ${days.map((value,i) => value > 0 ? `<li class="row"><span>${i+1} ${monthName(c.key)}</span><b class="num">${fmt(value)} د.م</b></li>` : '').join('')}
+    </ul></details>` : '<p class="hint">ما تسجّل حتى مصروف فهاد الشهر.</p>'}
+  </section>`;
+}
+
 function homeHTML(){
   const c = calc(curMonth);
   const spentPct = c.income > 0 ? pctOf(c.expense, c.income) : (c.expense > 0 ? 100 : 0);
@@ -555,13 +607,13 @@ function homeHTML(){
   if(c.avg > 0){
     insights.push({ico:'≈', t:'المعدل اليومي', s:'محسوب على ' + c.elapsed + ' يوم', v:fmt(c.avg) + ' د.م'});
   }
-  if(c.daysCovered !== null && isFinite(c.daysCovered)){
+  if(c.incomeKnown && c.daysCovered !== null && isFinite(c.daysCovered)){
     insights.push({ico:'⏳', t:'المتاح كيكفي لـ', s:'بالمعدل الحالي', v:(c.daysCovered >= 99 ? 'أكثر من 99' : Math.max(0, Math.floor(c.daysCovered))) + ' يوم'});
   }
 
   return `
   ${monthBarHTML(sub)}
-  <section class="hero">
+  ${c.incomeKnown ? `<section class="hero">
     <div class="cap">المتاح للصرف دابا <button class="q" data-act="safeinfo" aria-label="كيفاش تحسب">؟</button></div>
     <div class="big num">${fmt(c.safe)}<i>د.م</i></div>
     <div class="sub num">الرصيد ${fmt(c.balance)} − التزامات ${fmt(c.committed)}</div>
@@ -571,14 +623,16 @@ function homeHTML(){
       <div><small>مصروف</small><b class="num">${fmt(c.expense)}</b></div>
       <div><small>الرصيد</small><b class="num">${fmt(c.balance)}</b></div>
     </div>
-  </section>
+  </section>` : monthlyIncomeHTML(c)}
+
+  ${spendingChartHTML(c)}
 
   <section class="card">
     <h2>اليوم <span class="muted">${curMonth === curMonthKey() ? 'الشهر الجاري' : monthName(curMonth)}</span></h2>
     <div class="kpi">
       <div><small>صرف اليوم</small><b class="num">${fmt(c.todaySpend)}</b></div>
       <div><small>المعدل اليومي</small><b class="num">${fmt(c.avg)}</b></div>
-      <div><small>${c.remaining > 0 ? 'المتاح كل يوم' : 'باقي'}</small><b class="num">${fmt(c.remaining > 0 ? c.perDay : c.safe)}</b></div>
+      <div><small>${c.remaining > 0 ? 'المتاح كل يوم' : 'باقي'}</small><b class="num">${c.incomeKnown ? fmt(c.remaining > 0 ? c.perDay : c.safe) : "—"}</b></div>
     </div>
     <div class="hint" style="margin-top:10px">${c.remaining > 0 ? `باقي ${c.remaining} يوم ف الشهر · المعدل محسوب على ${c.elapsed} يوم` : 'الشهر كمل'}</div>
   </section>
@@ -621,9 +675,9 @@ function homeHTML(){
   </section>
 
   <section class="card">
-    <h2>الميزانية <span class="tag ${balanced ? '' : 'neutral'}">${c.income <= 0 ? 'بلا دخل' : (balanced ? 'متوازنة' : (unassigned > 0 ? 'غير موزع ' + fmt(unassigned) : 'فوق الدخل ' + fmt(-unassigned)))}</span></h2>
-    <div class="bar ${unassigned < -0.5 ? 'over' : ''}"><i style="width:${barWidth(pctOf(c.assigned, c.income))}%"></i></div>
-    <div class="row hint"><span>موزع ${fmt(c.assigned)} د.م من ${fmt(c.income)} د.م</span><span>${c.income > 0 ? pctOf(c.assigned, c.income) + '%' : ''}</span></div>
+    <h2>الميزانية <span class="tag ${balanced ? '' : 'neutral'}">${!c.incomeKnown ? 'المدخول ما تسجّلش' : c.income <= 0 ? 'بلا دخل' : (balanced ? 'متوازنة' : (unassigned > 0 ? 'غير موزع ' + fmt(unassigned) : 'فوق الدخل ' + fmt(-unassigned)))}</span></h2>
+    <div class="bar ${c.incomeKnown && unassigned < -0.5 ? 'over' : ''}"><i style="width:${barWidth(pctOf(c.assigned, c.income))}%"></i></div>
+    <div class="row hint"><span>موزع ${fmt(c.assigned)} د.م${c.incomeKnown ? ` من ${fmt(c.income)} د.م` : ""}</span><span>${c.income > 0 ? pctOf(c.assigned, c.income) + '%' : ''}</span></div>
     <button class="btn ghost" style="margin-top:10px;padding:11px;font-size:13.5px" data-act="go-budget">وزع الميزانية ›</button>
   </section>
 
@@ -722,11 +776,11 @@ function budgetHTML(){
   return `
   ${monthBarHTML(budgetMode === 'cats' ? 'وزع الدخل على الأصناف' : 'مجموعات المصروف')}
   <section class="card" style="margin-top:0">
-    <h2>غير موزع <span class="tag ${balanced ? '' : (noIncome || c.unassigned > 0 ? 'neutral' : 'over')}">${noIncome ? 'بلا دخل' : (balanced ? 'متوازنة' : (c.unassigned > 0 ? fmt(c.unassigned) + ' د.م' : 'فوق الدخل ' + fmt(-c.unassigned)))}</span></h2>
-    <div class="bar ${c.unassigned < -0.5 ? 'over' : ''}"><i style="width:${barWidth(p)}%"></i></div>
+    <h2>غير موزع <span class="tag ${balanced ? '' : (noIncome || c.unassigned > 0 ? 'neutral' : 'over')}">${!c.incomeKnown ? 'المدخول ما تسجّلش' : noIncome ? 'بلا دخل' : (balanced ? 'متوازنة' : (c.unassigned > 0 ? fmt(c.unassigned) + ' د.م' : 'فوق الدخل ' + fmt(-c.unassigned)))}</span></h2>
+    <div class="bar ${c.incomeKnown && c.unassigned < -0.5 ? 'over' : ''}"><i style="width:${barWidth(p)}%"></i></div>
     <div class="row hint">
-      <span>مدخول ${fmt(c.income)} · موزع ${fmt(c.assigned)}</span>
-      <span>${c.income > 0 ? p : 0}%</span>
+      <span>${c.incomeKnown ? `مدخول ${fmt(c.income)} · ` : ""}موزع ${fmt(c.assigned)}</span>
+      <span>${c.incomeKnown ? `${c.income > 0 ? p : 0}%` : ""}</span>
     </div>
     <div class="hint" style="margin-top:8px">${balanced ? 'كل درهم عندو بلاصة. الشهر متوازن.' : (c.income <= 0 ? 'دخل لهاد الشهر باش توزعو.' : (c.unassigned > 0 ? 'باقي ' + fmt(c.unassigned) + ' د.م ما موزعينش.' : 'الحدود كتفوت الدخل بـ ' + fmt(-c.unassigned) + ' د.م.'))}</div>
   </section>
@@ -989,6 +1043,19 @@ function openSafeSheet(){
 }
 
 /* ============ عمليات ============ */
+function setMonthlyIncome(amount){
+  if(calc(curMonth).incomeKnown) return;
+  if(amount === 0){
+    state.zeroIncomeMonths[curMonth] = true;
+  } else {
+    state.movements.push({
+      id: uid('m'), type:'income', cat:'other_in', amount, note:'مدخول الشهر',
+      date: defaultDate(), createdAt: new Date().toISOString(), billId:null
+    });
+  }
+  save(); render();
+  toast('تسجّل المدخول ديال الشهر');
+}
 function saveMovement(){
   const amtEl = document.getElementById('fAmount');
   const amount = parseAmount(amtEl.value);
@@ -1113,7 +1180,7 @@ function doImport(file){
     catch(e){ toast('الملف ماشي JSON صحيح'); return; }
     const raw = (parsed && parsed.data) ? parsed.data : parsed;
     const next = normalizeState(raw);
-    if(!next.movements.length && !next.commitments.length){ toast('الملف ما فيهش شي بيانات'); return; }
+    if(!next.movements.length && !next.commitments.length && !Object.keys(next.zeroIncomeMonths).length){ toast('الملف ما فيهش شي بيانات'); return; }
     if(!confirm('استيراد ' + next.movements.length + ' حركة و ' + next.commitments.length + ' التزام؟ غادي يعوض كل البيانات اللي كاينة دابا.')) return;
     state = next;
     save(); render();
@@ -1207,6 +1274,7 @@ document.addEventListener('click', (e) => {
     else if(a === 'save-commit') saveCommit();
     else if(a === 'del-commit') deleteCommit();
     else if(a === 'safeinfo') openSafeSheet();
+    else if(a === 'zero-income') setMonthlyIncome(0);
     else if(a === 'close') closeSheet();
     else if(a === 'go-list'){ view = 'list'; render(); }
     else if(a === 'go-budget'){ view = 'budget'; render(); }
@@ -1216,6 +1284,15 @@ document.addEventListener('click', (e) => {
     else if(a === 'wipe') wipeAll();
     return;
   }
+});
+
+document.addEventListener('submit', (e) => {
+  if(e.target.id !== 'monthlyIncomeForm') return;
+  e.preventDefault();
+  const input = document.getElementById('monthlyIncome');
+  const cents = Math.round(parseAmount(input.value)*100);
+  if(!Number.isSafeInteger(cents) || cents <= 0){ toast('كتب مبلغ صحيح، ولا اختار ما عنديش دخل'); input.focus(); return; }
+  setMonthlyIncome(cents / 100);
 });
 
 backdropEl.addEventListener('click', closeSheet);
