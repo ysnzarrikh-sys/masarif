@@ -333,6 +333,11 @@ function fmt(n){
   return (neg?'−':'') + i + (dec && dec !== '00' ? ','+dec : '');
 }
 function esc(s){ return String(s==null?'':s).replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m])); }
+function catOk(type, id){
+  const list = CATS[type] || [];
+  if(list.some(c => c.id === id)) return id;
+  return type === 'income' ? 'other_in' : 'other';
+}
 function catById(type, id){
   const list = CATS[type] || [];
   return list.find(c => c.id === id) || {id:'other', name:'أخرى', c:'#ecebe6', t:'#5f635c'};
@@ -359,16 +364,19 @@ function normalizeState(s){
   if(!s || typeof s !== 'object') return base;
   return {
     v:2,
-    movements: Array.isArray(s.movements) ? s.movements.filter(m => m && m.date && isFinite(Number(m.amount))).map(m => ({
-      id: m.id || uid(),
-      date: String(m.date).slice(0,10),
-      type: m.type === 'income' ? 'income' : 'expense',
-      cat: m.cat || 'other',
-      amount: Math.round(Number(m.amount)*100)/100,
-      note: (m.note||'').toString().slice(0,120),
-      createdAt: m.createdAt || new Date().toISOString(),
-      billId: m.billId || null
-    })) : [],
+    movements: Array.isArray(s.movements) ? s.movements.filter(m => m && m.date && isFinite(Number(m.amount))).map(m => {
+      const type = m.type === 'income' ? 'income' : 'expense';
+      return {
+        id: m.id || uid(),
+        date: String(m.date).slice(0,10),
+        type: type,
+        cat: catOk(type, m.cat || 'other'),
+        amount: Math.round(Number(m.amount)*100)/100,
+        note: (m.note||'').toString().slice(0,120),
+        createdAt: m.createdAt || new Date().toISOString(),
+        billId: m.billId || null
+      };
+    }) : [],
     budgets: (s.budgets && typeof s.budgets === 'object') ? s.budgets : {},
     savings: (s.savings && typeof s.savings === 'object') ? s.savings : {},
     zeroIncomeMonths: Object.fromEntries(Object.entries(s.zeroIncomeMonths || {})
@@ -378,7 +386,7 @@ function normalizeState(s){
       name: (c.name||'').toString().slice(0,60) || 'التزام',
       amount: Math.round(Number(c.amount)*100)/100,
       day: Math.min(31, Math.max(1, Number(c.day)||1)),
-      cat: c.cat || 'other',
+      cat: catOk('expense', c.cat || 'other'),
       kind: c.kind === 'installment' ? 'installment' : 'bill',
       startMonth: c.startMonth || curMonthKey(),
       months: Math.max(1, Number(c.months)||1),
@@ -541,7 +549,14 @@ function mvRowHTML(m){
 function nextSeven(c){
   const t = todayStr();
   const end = ymd(new Date(Date.now() + 7*86400000));
-  return c.unpaidBills.filter(x => x.dueDate >= t && x.dueDate <= end).sort((a,b) => a.dueDate.localeCompare(b.dueDate));
+  const out = c.unpaidBills.filter(x => x.dueDate >= t && x.dueDate <= end);
+  const nm = addMonth(c.key, 1);
+  if(nm <= end.slice(0,7)){
+    calc(nm).unpaidBills.forEach(x => {
+      if(x.dueDate >= t && x.dueDate <= end && !out.some(o => o.id === x.id && o.dueDate === x.dueDate)) out.push(x);
+    });
+  }
+  return out.sort((a,b) => a.dueDate.localeCompare(b.dueDate));
 }
 
 function monthlyIncomeHTML(c){
@@ -1336,3 +1351,4 @@ render();
 </script>
 </body>
 </html>
+
