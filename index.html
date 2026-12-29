@@ -377,8 +377,14 @@ function normalizeState(s){
         billId: m.billId || null
       };
     }) : [],
-    budgets: (s.budgets && typeof s.budgets === 'object') ? s.budgets : {},
-    savings: (s.savings && typeof s.savings === 'object') ? s.savings : {},
+    budgets: (s.budgets && typeof s.budgets === 'object') ? Object.fromEntries(Object.entries(s.budgets)
+      .filter(([k, v]) => /^\d{4}-(0[1-9]|1[0-2])$/.test(k) && v && typeof v === 'object' && !Array.isArray(v))
+      .map(([k, v]) => [k, Object.fromEntries(Object.entries(v)
+        .filter(([id, n]) => catOk('expense', id) === id && isFinite(Number(n)) && Number(n) >= 0)
+        .map(([id, n]) => [id, Math.round(Number(n) * 100) / 100]))])) : {},
+    savings: (s.savings && typeof s.savings === 'object') ? Object.fromEntries(Object.entries(s.savings)
+      .filter(([k, v]) => /^\d{4}-(0[1-9]|1[0-2])$/.test(k) && isFinite(Number(v)) && Number(v) >= 0)
+      .map(([k, v]) => [k, Math.round(Number(v) * 100) / 100])) : {},
     zeroIncomeMonths: Object.fromEntries(Object.entries(s.zeroIncomeMonths || {})
       .filter(([key, value]) => /^\d{4}-(0[1-9]|1[0-2])$/.test(key) && value === true)),
     commitments: Array.isArray(s.commitments) ? s.commitments.filter(c => c && isFinite(Number(c.amount))).map(c => ({
@@ -1351,4 +1357,5 @@ render();
 </script>
 </body>
 </html>
+
 
