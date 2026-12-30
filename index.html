@@ -1207,8 +1207,15 @@ function doImport(file){
     catch(e){ toast('الملف ماشي JSON صحيح'); return; }
     const raw = (parsed && parsed.data) ? parsed.data : parsed;
     const next = normalizeState(raw);
-    if(!next.movements.length && !next.commitments.length && !Object.keys(next.zeroIncomeMonths).length){ toast('الملف ما فيهش شي بيانات'); return; }
-    if(!confirm('استيراد ' + next.movements.length + ' حركة و ' + next.commitments.length + ' التزام؟ غادي يعوض كل البيانات اللي كاينة دابا.')) return;
+    const nB = Object.keys(next.budgets).length, nS = Object.keys(next.savings).length;
+    if(!next.movements.length && !next.commitments.length && !nB && !nS && !next.goal && !Object.keys(next.zeroIncomeMonths).length){ toast('الملف ما فيهش شي بيانات'); return; }
+    const parts = [];
+    if(next.movements.length) parts.push(next.movements.length + ' حركة');
+    if(next.commitments.length) parts.push(next.commitments.length + ' التزام');
+    if(nB) parts.push('ميزانية ' + nB + ' شهر');
+    if(nS) parts.push('ادخار ' + nS + ' شهر');
+    if(next.goal) parts.push('هدف الادخار');
+    if(!confirm('استيراد ' + parts.join(' و ') + '؟ غادي يعوض كل البيانات اللي كاينة دابا.')) return;
     state = next;
     save(); render();
     toast('تستوردت البيانات');
@@ -1363,5 +1370,4 @@ render();
 </script>
 </body>
 </html>
-
 
