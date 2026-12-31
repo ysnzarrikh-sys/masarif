@@ -318,7 +318,8 @@ function normDigits(s){
     .replace(/[\s\u00A0\u202F]/g, '');
 }
 function parseAmount(v){
-  const s = normDigits(v);
+  /* 1.500 = 1500 (النقطة آلاف) و 1.500,50 = 1500.5؛ الفاصلة عشرية */
+  const s = normDigits(v).replace(/\.(?=\d{3}(\D|$))/g, '');
   if(!s || !/^\d*\.?\d*$/.test(s)) return NaN;
   const n = parseFloat(s);
   return isFinite(n) ? n : NaN;
@@ -1370,4 +1371,3 @@ render();
 </script>
 </body>
 </html>
-
