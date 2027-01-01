@@ -2144,10 +2144,10 @@ function openShopSheet(){
     <div class="handle"></div>
     <h3>لائحة المشتريات</h3>
     <p class="hint" style="margin-bottom:10px">${pend.length ? pend.length + ' عنصر باقي' + (shopTotal() > 0 ? ' · تقريباً ' + fmt(shopTotal()) + ' د.م' : '') : 'كلشي تشرا ✓'}</p>
+    <label class="field" style="margin:0 0 8px"><small>عنصر جديد</small><input id="shopName" maxlength="40" placeholder="مثلا: خبز، حليب"></label>
     <div class="row" style="gap:8px;align-items:flex-end">
-      <label class="field" style="flex:2;margin:0"><small>عنصر جديد</small><input id="shopName" maxlength="40" placeholder="مثلا: خبز، حليب"></label>
       <label class="field" style="flex:1;margin:0"><small>الثمن</small><input id="shopPrice" inputmode="decimal" placeholder="0"></label>
-      <button class="btn primary" style="padding:11px 14px" data-act="shop-add">زيد</button>
+      <button class="btn primary" style="padding:11px 22px" data-act="shop-add">زيد</button>
     </div>
     <div style="margin-top:10px">
       ${pend.length ? pend.map(row).join('') : '<div class="empty" style="padding:8px 0"><b>اللائحة خاوية</b>زيد اللي خاصك تشري</div>'}
