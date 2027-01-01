@@ -3572,6 +3572,102 @@ function vaultCard(){
   }, 1600);
 })();
 
+
+/* ================= تزامن الديون مع المساحة المشتركة ================= */
+function ssDPushed(){ if (!ss.pushedD || typeof ss.pushedD !== 'object') ss.pushedD = {}; return ss.pushedD; }
+function ssDMark(id){ ssDPushed()[id] = 1; ssSave(); }
+function ssPushDebts(all){
+  if (!ssOn()) return Promise.resolve();
+  const set = ssDPushed();
+  const debts = [], pays = [];
+  (state.debts || []).forEach(d => {
+    if (all || !set[d.id]) debts.push({ uid: d.id, name: d.name || '', amount: Number(d.amount) || 0, dir: d.dir === 'in' ? 'in' : 'out', date: d.date, note: d.note || '', settled: !!d.settled });
+    (d.pays || []).forEach(p => { if (all || !set[p.id]) pays.push({ uid: p.id, debt_uid: d.id, date: p.date, amount: Number(p.amount) || 0, note: p.note || '' }); });
+  });
+  if (!debts.length && !pays.length) return Promise.resolve();
+  return ssRpc('ms_debts_push', { p_session: ss.session, p_debts: debts, p_pays: pays }).then(r => {
+    if (r && r.ok) {
+      debts.forEach(d => ssDMark(d.uid));
+      pays.forEach(p => ssDMark(p.uid));
+    }
+    return r;
+  }).catch(() => null);
+}
+function ssPushDebtDelete(id, pays){
+  if (!ssOn() || !id) return Promise.resolve();
+  const body = { p_session: ss.session, p_debts: [{ uid: id, name: '-', amount: 0, date: new Date().toISOString().slice(0,10), deleted: true }], p_pays: [] };
+  (pays || []).forEach(pid => body.p_pays.push({ uid: pid, debt_uid: id, amount: 0, date: new Date().toISOString().slice(0,10), deleted: true }));
+  return ssRpc('ms_debts_push', body).catch(() => null);
+}
+function ssMergeDebts(debts, pays){
+  if (!Array.isArray(debts)) return 0;
+  let n = 0;
+  const byId = {};
+  (state.debts || []).forEach(d => { byId[d.id] = d; });
+  debts.forEach(it => {
+    if (!it || !it.uid) return;
+    const local = byId[it.uid];
+    if (it.deleted) {
+      if (local) { state.debts = state.debts.filter(d => d.id !== it.uid); delete byId[it.uid]; n++; }
+      return;
+    }
+    if (!local) {
+      const d = { id: it.uid, name: it.name || 'واحد', amount: Math.round(Number(it.amount) * 100) / 100, dir: it.dir === 'in' ? 'in' : 'out',
+        date: String(it.date || todayStr()).slice(0, 10), note: it.note || '', rate: 0, months: 0, monthly: 0,
+        settled: !!it.settled, pays: [], by: it.by || '' };
+      state.debts.push(d); byId[d.id] = d; ssDMark(d.id); n++;
+    } else {
+      local.amount = Math.round(Number(it.amount) * 100) / 100;
+      local.name = it.name || local.name;
+      local.dir = it.dir === 'in' ? 'in' : 'out';
+      local.note = it.note || local.note;
+      local.settled = !!it.settled;
+      ssDMark(local.id);
+    }
+  });
+  (pays || []).forEach(p => {
+    if (!p || !p.uid || !p.debt_uid) return;
+    const d = byId[p.debt_uid];
+    if (!d) return;
+    if (!Array.isArray(d.pays)) d.pays = [];
+    const has = d.pays.find(x => x.id === p.uid);
+    if (p.deleted) { if (has) { d.pays = d.pays.filter(x => x.id !== p.uid); n++; } return; }
+    if (!has) { d.pays.push({ id: p.uid, date: String(p.date || '').slice(0, 10), amount: Math.round(Number(p.amount) * 100) / 100, note: p.note || '' }); ssDMark(p.uid); n++; }
+  });
+  return n;
+}
+function ssPullDebts(){
+  if (!ssOn()) return Promise.resolve(0);
+  return ssRpc('ms_debts_pull', { p_session: ss.session }).then(r => {
+    if (!r || !r.ok) return 0;
+    const n = ssMergeDebts(r.debts, r.pays);
+    if (n) { save(); if (typeof render === 'function') render(); }
+    return n;
+  }).catch(() => 0);
+}
+(function debtSyncHook(){
+  const _saveD = save;
+  save = function(){ _saveD(); if (ssOn()) setTimeout(() => ssPushDebts(false), 1600); };
+  const _delDebt = deleteDebt;
+  deleteDebt = function(id){
+    const d = state.debts.find(x => x.id === id);
+    const pays = (d && d.pays || []).map(p => p.id);
+    _delDebt(id);
+    if (ssOn()) ssPushDebtDelete(id, pays);
+  };
+  const _delPay = delPay;
+  delPay = function(id, pid){
+    _delPay(id, pid);
+    if (ssOn()) ssRpc('ms_debts_push', { p_session: ss.session, p_debts: [], p_pays: [{ uid: pid, debt_uid: id, amount: 0, date: new Date().toISOString().slice(0,10), deleted: true }] }).catch(() => null);
+  };
+  setTimeout(() => {
+    if (ssOn()) {
+      ssPullDebts();
+      setInterval(() => { if (!document.hidden && ssOn()) ssPullDebts(); }, 30000);
+    }
+  }, 2200);
+})();
+
 </script>
 </body>
 </html>
