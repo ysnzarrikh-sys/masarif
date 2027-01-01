@@ -358,7 +358,7 @@ function uid(p){ return (p||'m') + Date.now().toString(36) + Math.random().toStr
 
 /* ============ الحالة ============ */
 function emptyState(){
-  return { v:2, movements:[], budgets:{}, savings:{}, zeroIncomeMonths:{}, commitments:[], goal:null, lastCat:{expense:'food', income:'salary'} };
+  return { v:2, movements:[], budgets:{}, savings:{}, zeroIncomeMonths:{}, commitments:[], debts:[], backup:{email:'yacine.zarrikh.contact@gmail.com', weekly:false, lastAt:null}, goal:null, lastCat:{expense:'food', income:'salary'} };
 }
 function normalizeState(s){
   const base = emptyState();
@@ -410,6 +410,20 @@ function normalizeState(s){
       target: Math.round(Number(s.goal.target)*100)/100,
       byMonth: s.goal.byMonth || addMonth(curMonthKey(), 11)
     } : null,
+    debts: Array.isArray(s.debts) ? s.debts.filter(d => d && isFinite(Number(d.amount)) && Number(d.amount) > 0).map(d => ({
+      id: d.id || uid('d'),
+      name: (d.name||'').toString().slice(0,40) || 'واحد',
+      amount: Math.round(Number(d.amount)*100)/100,
+      dir: d.dir === 'in' ? 'in' : 'out',
+      date: String(d.date || todayStr()).slice(0,10),
+      note: (d.note||'').toString().slice(0,120),
+      settled: !!d.settled
+    })) : [],
+    backup: {
+      email: (s.backup && String(s.backup.email || '').trim()) || 'yacine.zarrikh.contact@gmail.com',
+      weekly: !!(s.backup && s.backup.weekly),
+      lastAt: (s.backup && s.backup.lastAt) || null
+    },
     lastCat: s.lastCat || {expense:'food', income:'salary'}
   };
 }
@@ -653,7 +667,9 @@ function homeHTML(){
     </div>
   </section>` : monthlyIncomeHTML(c)}
 
+  ${backupHTML()}
   ${spendingChartHTML(c)}
+  ${debtsHTML()}
 
   <section class="card">
     <h2>اليوم <span class="muted">${curMonth === curMonthKey() ? 'الشهر الجاري' : monthName(curMonth)}</span></h2>
@@ -891,12 +907,18 @@ function settingsHTML(){
     </div>
   </section>
   <section class="card">
-    <h2>نسخة احتياطية</h2>
-    <div class="linkrow" data-act="export">
-      <span>تصدير نسخة (JSON)<br><span class="muted">ملف تحفظو فين بغيت</span></span><span class="chev">↓</span>
+    <h2>نسخة احتياطية <span class="muted">${backupDaysAgo() === null ? 'ما كاين حتى نسخة' : 'آخر نسخة من ' + backupDaysAgo() + ' يوم'}</span></h2>
+    <div class="linkrow" data-act="backup" style="border-top:0">
+      <span>نسخة احتياطية (إيميل / ملف)<br><span class="muted">JSON + CSV · تصيفطها للايميل ولا واتساب</span></span><span class="chev">‹</span>
     </div>
     <div class="linkrow" data-act="import">
       <span>استيراد نسخة<br><span class="muted">كيعوض البيانات اللي كاينة دابا</span></span><span class="chev">↑</span>
+    </div>
+  </section>
+  <section class="card">
+    <h2>الديون و السلف</h2>
+    <div class="linkrow" data-act="debts" style="border-top:0">
+      <span>عند الناس عندك و اللي عليك<br><span class="muted">${state.debts.filter(d => !d.settled).length} دين مفتوح</span></span><span class="chev">‹</span>
     </div>
   </section>
   <section class="card">
@@ -1163,6 +1185,89 @@ function deleteCommit(){
   save(); closeSheet(); render(); toast('تحذف الالتزام');
 }
 
+/* ============ الديون و السلف ============ */
+let debtDir = 'out';
+function openDebts(){
+  const open = state.debts.filter(d => !d.settled);
+  const done = state.debts.filter(d => d.settled);
+  const out = open.filter(d => d.dir === 'out').reduce((a,b) => a + b.amount, 0);
+  const inn = open.filter(d => d.dir === 'in').reduce((a,b) => a + b.amount, 0);
+  const row = d => `
+    <div class="linkrow" style="border-top:0">
+      <span><b>${esc(d.name)}</b><br><span class="muted">${d.dir === 'out' ? 'سلفتيه' : 'تسلّفتي منو'} · ${d.date}${d.note ? ' · ' + esc(d.note) : ''}</span></span>
+      <span class="row" style="gap:8px">
+        <b class="num" style="color:${d.dir === 'out' ? 'var(--green2)' : 'var(--red)'}">${fmt(d.amount)}</b>
+        ${d.settled
+          ? `<button class="btn ghost" style="padding:6px 10px;font-size:12px" data-act="unsettle-debt" data-id="${d.id}">رجّع</button>`
+          : `<button class="btn ghost" style="padding:6px 10px;font-size:12px" data-act="settle-debt" data-id="${d.id}">خلّص</button>`}
+        <button class="btn ghost" style="padding:6px 10px;font-size:12px;color:var(--red)" data-act="del-debt" data-id="${d.id}">حذف</button>
+      </span>
+    </div>`;
+  openSheet(`
+    <div class="handle"></div>
+    <h3>الديون و السلف</h3>
+    <p class="hint" style="margin-bottom:12px">عند الناس عندك <b class="num">${fmt(out)}</b> د.م · عليك <b class="num">${fmt(inn)}</b> د.م. الديون ما كتدخلش ف حساب الشهر.</p>
+    ${open.length ? open.map(row).join('') : '<div class="empty" style="padding:10px 0 4px"><b>ما كاين حتى دين</b>سجّل اللي سلفتيه ولا اللي تسلّفتيه</div>'}
+    <div class="divider"></div>
+    <div class="seg" id="segDebt">
+      <button type="button" class="${debtDir === 'out' ? 'on' : ''}" data-debt-dir="out">سلفت فلوس</button>
+      <button type="button" class="${debtDir === 'in' ? 'on' : ''}" data-debt-dir="in">تسلّفت فلوس</button>
+    </div>
+    <label class="field"><small>شكون</small><input id="dName" maxlength="40" placeholder="مثلا: حسن، خالتي"></label>
+    <div class="f2">
+      <label class="field"><small>المبلغ (د.م)</small><input id="dAmount" inputmode="decimal" placeholder="500"></label>
+      <label class="field"><small>التاريخ</small><input id="dDate" type="date" value="${todayStr()}"></label>
+    </div>
+    <label class="field"><small>ملاحظة (اختياري)</small><input id="dNote" maxlength="120" placeholder="مثلا: للدوا"></label>
+    <button class="btn primary" data-act="save-debt">زيد الدين</button>
+    ${done.length ? '<div class="divider"></div><h2 style="font-size:13px">تسدّدو</h2>' + done.map(row).join('') : ''}
+  `);
+}
+function saveDebt(){
+  const name = ((document.getElementById('dName')||{}).value || '').trim().slice(0,40);
+  const amount = parseAmount((document.getElementById('dAmount')||{}).value);
+  const date = (document.getElementById('dDate')||{}).value || todayStr();
+  const note = ((document.getElementById('dNote')||{}).value || '').trim().slice(0,120);
+  if(!name){ toast('كتب شكون'); return; }
+  if(!isFinite(amount) || amount <= 0){ toast('كتب مبلغ صحيح'); return; }
+  state.debts.push({ id: uid('d'), name: name, amount: Math.round(amount*100)/100, dir: debtDir, date: String(date).slice(0,10), note: note, settled: false });
+  save(); openDebts(); render(); toast(debtDir === 'out' ? 'تسجل: عندو عندك' : 'تسجل: عليك');
+}
+function settleDebt(id){
+  const d = state.debts.find(x => x.id === id);
+  if(!d) return;
+  d.settled = true; save(); openDebts(); render();
+  toast(d.dir === 'out' ? 'تسدد ليك ' + d.name : 'سددتي ل ' + d.name);
+}
+function unsettleDebt(id){
+  const d = state.debts.find(x => x.id === id);
+  if(!d) return;
+  d.settled = false; save(); openDebts(); render();
+}
+function deleteDebt(id){
+  if(!confirm('تحذف هاد الدين من اللائحة؟')) return;
+  state.debts = state.debts.filter(x => x.id !== id);
+  save(); openDebts(); render(); toast('تحذف الدين');
+}
+function debtsHTML(){
+  const open = state.debts.filter(d => !d.settled);
+  const out = open.filter(d => d.dir === 'out').reduce((a,b) => a + b.amount, 0);
+  const inn = open.filter(d => d.dir === 'in').reduce((a,b) => a + b.amount, 0);
+  if(!open.length) return '';
+  return `
+  <section class="card">
+    <h2>الديون <span class="muted" data-act="debts" style="color:var(--green2)">التفاصيل ›</span></h2>
+    <div class="linkrow" data-act="debts" style="border-top:0">
+      <span>عند الناس عندك<br><span class="muted">${open.filter(d => d.dir === 'out').length} واحد</span></span>
+      <span class="row" style="gap:8px"><b class="num">${fmt(out)} د.م</b><span class="chev">‹</span></span>
+    </div>
+    <div class="linkrow" data-act="debts">
+      <span>عليك<br><span class="muted">${open.filter(d => d.dir === 'in').length} واحد</span></span>
+      <span class="row" style="gap:8px"><b class="num" style="color:var(--red)">${fmt(inn)} د.م</b><span class="chev">‹</span></span>
+    </div>
+  </section>`;
+}
+
 function togglePaid(cid){
   const c = state.commitments.find(x => x.id === cid);
   if(!c) return;
@@ -1182,6 +1287,118 @@ function togglePaid(cid){
     toast('تسجل مصروف: ' + c.name);
   }
   save(); render();
+}
+
+/* ============ النسخة الاحتياطية (إيميل / ملف) ============ */
+function backupJSON(){ return JSON.stringify({ app:'masarif', version:2, exportedAt:new Date().toISOString(), data:state }, null, 2); }
+function csvCell(v){ const t = String(v == null ? '' : v); return /[",\n]/.test(t) ? '"' + t.replace(/"/g,'""') + '"' : t; }
+function backupCSV(){
+  const rows = [['القسم','التاريخ','النوع','الاسم','المبلغ','ملاحظة']];
+  state.movements.slice().sort((a,b) => (a.date||'').localeCompare(b.date||'')).forEach(m => {
+    const cat = catById(m.cat);
+    rows.push(['حركة', m.date, m.type === 'income' ? 'مدخول' : 'مصروف', cat ? cat.name : m.cat, m.amount, m.note || '']);
+  });
+  state.commitments.forEach(c => rows.push(['التزام', c.startMonth || '', c.kind === 'installment' ? ('تقسيط ' + (c.months||1) + ' شهر') : 'كل شهر', c.name, c.amount, 'نهار ' + (c.day||1)]));
+  (state.debts||[]).forEach(d => rows.push(['دين', d.date, d.dir === 'out' ? 'سلفت' : 'تسلّفت', d.name, d.amount, (d.settled ? 'تسدد' : 'مفتوح') + (d.note ? ' · ' + d.note : '')]));
+  Object.keys(state.budgets || {}).forEach(k => Object.keys(state.budgets[k]).forEach(cid => {
+    const cat = catById(cid);
+    rows.push(['ميزانية', k, 'حد', cat ? cat.name : cid, state.budgets[k][cid], '']);
+  }));
+  Object.keys(state.savings || {}).forEach(k => { if(state.savings[k]) rows.push(['ادخار', k, 'عزل', '', state.savings[k], '']); });
+  if(state.goal) rows.push(['هدف', state.goal.byMonth || '', 'هدف ادخار', state.goal.name, state.goal.target, '']);
+  return rows.map(r => r.map(csvCell).join(',')).join('\n');
+}
+function backupFileName(ext){ return 'masarif-' + todayStr() + '.' + ext; }
+function downloadBackup(){
+  try{
+    const json = backupJSON(), csv = '\ufeff' + backupCSV();
+    const mk = (body, type, name) => {
+      const blob = new Blob([body], {type:type});
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url; a.download = name;
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 5000);
+    };
+    mk(json, 'application/json', backupFileName('json'));
+    mk(csv, 'text/csv', backupFileName('csv'));
+    markBacked();
+    toast('تنزلات النسخة (JSON و CSV)');
+  }catch(e){ toast('ما قدرتش ننزل النسخة'); }
+}
+function markBacked(){
+  if(!state.backup) state.backup = {email:'yacine.zarrikh.contact@gmail.com', weekly:false, lastAt:null};
+  state.backup.lastAt = new Date().toISOString();
+  save(); render();
+}
+function shareBackup(){
+  let files = [];
+  try{
+    files = [
+      new File([backupJSON()], backupFileName('json'), {type:'application/json'}),
+      new File(['\ufeff' + backupCSV()], backupFileName('csv'), {type:'text/csv'})
+    ];
+  }catch(e){ files = []; }
+  if(files.length && navigator.canShare && navigator.canShare({files:files})){
+    navigator.share({ files:files, title:'نسخة مصاريف', text:'نسخة احتياطية من مصاريفي (' + todayStr() + ')' })
+      .then(() => { markBacked(); toast('تصيفطت النسخة'); })
+      .catch(err => { if(!err || err.name !== 'AbortError') downloadBackup(); });
+    return;
+  }
+  downloadBackup();
+}
+function backupDue(){
+  const b = state.backup || {};
+  if(!b.weekly) return false;
+  if(!b.lastAt) return true;
+  const t = new Date(b.lastAt).getTime();
+  return !isFinite(t) || (Date.now() - t) >= 7 * 86400000;
+}
+function backupDaysAgo(){
+  const b = state.backup || {};
+  if(!b.lastAt) return null;
+  const t = new Date(b.lastAt).getTime();
+  if(!isFinite(t)) return null;
+  return Math.floor((Date.now() - t) / 86400000);
+}
+function openBackupSheet(){
+  const b = state.backup || {};
+  const ago = backupDaysAgo();
+  openSheet(`
+    <div class="handle"></div>
+    <h3>نسخة احتياطية</h3>
+    <p class="hint" style="margin-bottom:12px">النسخة فيها كلشي: الحركات، الميزانية، الالتزامات، الديون، الادخار و الهدف. كتتصيفط بالإيميل ولا واتساب من التيليفون، و الداتا كتبقى فالهاتف.</p>
+    <label class="field"><small>الإيميل ديالك (للنسخة)</small><input id="bEmail" type="email" inputmode="email" dir="ltr" style="text-align:left" value="${esc(b.email || '')}" placeholder="name@gmail.com"></label>
+    <div class="linkrow" data-act="backup-weekly" style="border-top:0">
+      <span>ذكّرني كل أسبوع<br><span class="muted">${b.weekly ? 'مشعل · ' + (ago === null ? 'ما تصيفطت حتى نسخة' : 'آخر نسخة من ' + ago + ' يوم') : 'طافي'}</span></span>
+      <span class="row" style="gap:8px"><b>${b.weekly ? '✓' : '—'}</b></span>
+    </div>
+    <button class="btn primary" data-act="backup-share">صيفط النسخة (إيميل / واتساب)</button>
+    <button class="btn ghost" data-act="backup-dl">نزّل النسخة (JSON + CSV)</button>
+  `);
+}
+function toggleWeeklyBackup(){
+  if(!state.backup) state.backup = {email:'yacine.zarrikh.contact@gmail.com', weekly:false, lastAt:null};
+  state.backup.weekly = !state.backup.weekly;
+  const el = document.getElementById('bEmail');
+  if(el && el.value) state.backup.email = String(el.value).trim().slice(0,120);
+  save(); openBackupSheet(); render();
+  toast(state.backup.weekly ? 'غادي نذكروك كل أسبوع' : 'ما غاديش نذكروك');
+}
+function saveBackupEmail(){
+  if(!state.backup) state.backup = {email:'yacine.zarrikh.contact@gmail.com', weekly:false, lastAt:null};
+  const el = document.getElementById('bEmail');
+  if(el){ state.backup.email = String(el.value || '').trim().slice(0,120); save(); }
+}
+function backupHTML(){
+  if(!backupDue()) return '';
+  const ago = backupDaysAgo();
+  return `
+  <section class="card" style="border:1px solid var(--amber)">
+    <h2>نسخة احتياطية <span class="muted">${ago === null ? 'ما تصيفطت حتى نسخة' : 'آخر نسخة من ' + ago + ' يوم'}</span></h2>
+    <p class="hint" style="margin:6px 0 10px">البيانات فالهاتف فقط. إلا تبدل الهاتف ولا تمسح المتصفح كتمشي معاها.</p>
+    <button class="btn primary" data-act="backup">صيفط نسخة</button>
+  </section>`;
 }
 
 function exportData(){
@@ -1209,13 +1426,14 @@ function doImport(file){
     const raw = (parsed && parsed.data) ? parsed.data : parsed;
     const next = normalizeState(raw);
     const nB = Object.keys(next.budgets).length, nS = Object.keys(next.savings).length;
-    if(!next.movements.length && !next.commitments.length && !nB && !nS && !next.goal && !Object.keys(next.zeroIncomeMonths).length){ toast('الملف ما فيهش شي بيانات'); return; }
+    if(!next.movements.length && !next.commitments.length && !nB && !nS && !next.goal && !Object.keys(next.zeroIncomeMonths).length && !next.debts.length){ toast('الملف ما فيهش شي بيانات'); return; }
     const parts = [];
     if(next.movements.length) parts.push(next.movements.length + ' حركة');
     if(next.commitments.length) parts.push(next.commitments.length + ' التزام');
     if(nB) parts.push('ميزانية ' + nB + ' شهر');
     if(nS) parts.push('ادخار ' + nS + ' شهر');
     if(next.goal) parts.push('هدف الادخار');
+    if(next.debts.length) parts.push(next.debts.length + ' دين');
     if(!confirm('استيراد ' + parts.join(' و ') + '؟ غادي يعوض كل البيانات اللي كاينة دابا.')) return;
     state = next;
     save(); render();
@@ -1284,6 +1502,13 @@ document.addEventListener('click', (e) => {
     return;
   }
 
+  const debtBtn = e.target.closest('#segDebt [data-debt-dir]');
+  if(debtBtn){
+    debtDir = debtBtn.dataset.debtDir === 'in' ? 'in' : 'out';
+    document.querySelectorAll('#segDebt [data-debt-dir]').forEach(b => b.classList.toggle('on', b.dataset.debtDir === debtDir));
+    return;
+  }
+
   const kindBtn = e.target.closest('#segKind [data-kind]');
   if(kindBtn && draft){
     draft.kind = kindBtn.dataset.kind;
@@ -1308,6 +1533,11 @@ document.addEventListener('click', (e) => {
     else if(a === 'add-commit') openCommitSheet();
     else if(a === 'save-commit') saveCommit();
     else if(a === 'del-commit') deleteCommit();
+    else if(a === 'debts') openDebts();
+    else if(a === 'save-debt') saveDebt();
+    else if(a === 'settle-debt') settleDebt(act.dataset.id);
+    else if(a === 'unsettle-debt') unsettleDebt(act.dataset.id);
+    else if(a === 'del-debt') deleteDebt(act.dataset.id);
     else if(a === 'safeinfo') openSafeSheet();
     else if(a === 'zero-income') setMonthlyIncome(0);
     else if(a === 'close') closeSheet();
@@ -1315,6 +1545,10 @@ document.addEventListener('click', (e) => {
     else if(a === 'go-budget'){ view = 'budget'; render(); }
     else if(a === 'go-commit'){ view = 'commit'; render(); }
     else if(a === 'export') exportData();
+    else if(a === 'backup') openBackupSheet();
+    else if(a === 'backup-share'){ saveBackupEmail(); shareBackup(); }
+    else if(a === 'backup-dl'){ saveBackupEmail(); downloadBackup(); }
+    else if(a === 'backup-weekly') toggleWeeklyBackup();
     else if(a === 'import') document.getElementById('importFile').click();
     else if(a === 'wipe') wipeAll();
     return;
