@@ -422,6 +422,15 @@ Object.assign(I18N, {
   "اللغة: العربية": ["اللغة: العربية", "Langue : français"],
   "البلد": ["البلد", "Pays"],
   "لائحة المشتريات": ["لائحة المشتريات", "Liste de courses"],
+  "أهداف الادخار": ["أهداف الادخار", "Objectifs d'épargne"],
+  "+ هدف جديد": ["+ هدف جديد", "+ Nouvel objectif"],
+  "هدف جديد": ["هدف جديد", "Nouvel objectif"],
+  "تعديل هدف": ["تعديل هدف", "Modifier l'objectif"],
+  "المبلغ المستهدف (د.م)": ["المبلغ المستهدف (د.م)", "Montant visé (DH)"],
+  "المعزول لهذا الهدف (د.م)": ["المعزول لهذا الهدف (د.م)", "Mis de côté pour cet objectif (DH)"],
+  "وصلت للهدف ✓": ["وصلت للهدف ✓", "Objectif atteint ✓"],
+  "تحذف الهدف": ["حُذف الهدف", "Objectif supprimé"],
+  "تحذف هاد الهدف؟": ["تحذف هذا الهدف؟", "Supprimer cet objectif ?"],
   "خاوية": ["فارغة", "Vide"],
   "زيد عناصر و شوف شحال غادي تصرف": ["أضف عناصر وانظر كم ستصرف", "Ajoute des articles et vois le total"],
   "بلا لائحة": ["بلا لائحة", "Aucune liste"],
@@ -583,6 +592,9 @@ const I18N_PAT = [
   [/^العملة: (.+)$/, m => LANG === 'fr' ? ('Devise : ' + m[1]) : ('العملة: ' + m[1])],
   [/^البلد: (.+)$/, m => { const c = COUNTRIES.find(x => x.ar === m[1] || x.fr === m[1]); const nm = c ? (LANG === 'fr' ? c.fr : c.ar) : m[1]; return (LANG === 'fr' ? 'Pays : ' : 'البلد: ') + nm; }],
   [/^اللغة: العربية$/, () => LANG === 'fr' ? 'Langue : arabe' : 'اللغة: العربية'],
+  [/^المعزول كامل: (.+) · موزّع على الأهداف: (.+) · بلا هدف: (.+)$/, m => LANG === 'fr' ? ('Total mis de côté : ' + m[1] + ' · réparti : ' + m[2] + ' · libre : ' + m[3]) : ('المعزول كامل: ' + m[1] + ' · موزّع على الأهداف: ' + m[2] + ' · بلا هدف: ' + m[3])],
+  [/^عندك (.+) د\.م معزولة ما موزّعة\. باقي لكل شهر = اللي باقي ÷ عدد الشهور\.$/, m => LANG === 'fr' ? ('Tu as ' + m[1] + ' DH mis de côté non répartis. Reste par mois = reste ÷ nombre de mois.') : ('عندك ' + m[1] + ' د.م معزولة ما موزّعة. باقي لكل شهر = اللي باقي ÷ عدد الشهور.')],
+  [/^(\d+) هدف$/, m => LANG === 'fr' ? (m[1] + (Number(m[1]) === 1 ? ' objectif' : ' objectifs')) : (m[1] + ' هدف')],
   [/^(\d+) صنف مصروف · (\d+) صنف مدخول$/, m => LANG === 'fr' ? (m[1] + ' catégories de dépense · ' + m[2] + ' de revenu') : (m[1] + ' صنف مصروف · ' + m[2] + ' صنف مدخول')],
   [/^(.+) · (.+)$/, m => (tr1(m[1]) || m[1]) + ' · ' + (tr1(m[2]) || m[2])],
   [/^عندك (\d+) حركة بهاد الصنف، غادي يتحولو لـ«(.+)»\. تحذف الصنف\؟$/, m => LANG === 'fr' ? ('Tu as ' + m[1] + ' opérations sur cette catégorie, elles passeront à « ' + (tr1(m[2]) || m[2]) + ' ». Supprimer ?') : ('عندك ' + m[1] + ' حركة بهذا الصنف، ستنتقل إلى «' + m[2] + '». تحذف الصنف؟')],
@@ -800,7 +812,7 @@ function uid(p){ return (p||'m') + Date.now().toString(36) + Math.random().toStr
 
 /* ============ الحالة ============ */
 function emptyState(){
-  return { v:2, movements:[], cats:{expense:[], income:[]}, budgets:{}, savings:{}, zeroIncomeMonths:{}, commitments:[], debts:[], backup:{email:'yacine.zarrikh.contact@gmail.com', weekly:false, lastAt:null}, ui:{hide:false, hideAll:false}, save:{pct:5, log:{}, done:{}}, ess:{food:true, rent:true, utilities:true, phone:true, transport:true, health:true}, weekCap:0, assets:[], nw:{}, cls:{}, currency:'MAD', goal:null, shop:{items:[], remindAt:null}, lastCat:{expense:'food', income:'salary'} };
+  return { v:2, movements:[], cats:{expense:[], income:[]}, budgets:{}, savings:{}, zeroIncomeMonths:{}, commitments:[], debts:[], backup:{email:'yacine.zarrikh.contact@gmail.com', weekly:false, lastAt:null}, ui:{hide:false, hideAll:false}, save:{pct:5, log:{}, done:{}}, ess:{food:true, rent:true, utilities:true, phone:true, transport:true, health:true}, weekCap:0, assets:[], nw:{}, cls:{}, currency:'MAD', goal:null, goals:[], shop:{items:[], remindAt:null}, lastCat:{expense:'food', income:'salary'} };
 }
 function normalizeState(s){
   const base = emptyState();
@@ -853,6 +865,29 @@ function normalizeState(s){
       months: Math.max(1, Number(c.months)||1),
       active: c.active !== false
     })) : [],
+    goals: (function(){
+      const seen = {};
+      const src = Array.isArray(s.goals) ? s.goals : [];
+      const arr = src.filter(g => g && isFinite(Number(g.target)) && Number(g.target) > 0).map(g => {
+        let id = String(g.id || '').trim();
+        if(!id || seen[id]) id = uid('g');
+        seen[id] = 1;
+        const saved = Number(g.saved);
+        return {
+          id: id,
+          name: (g.name || '').toString().slice(0, 40) || 'هدفي',
+          target: Math.round(Number(g.target) * 100) / 100,
+          byMonth: /^\d{4}-\d{2}$/.test(String(g.byMonth || '')) ? g.byMonth : addMonth(curMonthKey(), 11),
+          saved: (isFinite(saved) && saved > 0) ? Math.round(saved * 100) / 100 : 0
+        };
+      });
+      if(!arr.length && s.goal && isFinite(Number(s.goal.target)) && Number(s.goal.target) > 0){
+        const t = Math.round(Number(s.goal.target) * 100) / 100;
+        const pool = Object.keys(s.savings || {}).reduce((a, k) => a + (Number(s.savings[k]) || 0), 0);
+        arr.push({ id: uid('g'), name: (s.goal.name || '').toString().slice(0, 40) || 'هدفي', target: t, byMonth: s.goal.byMonth || addMonth(curMonthKey(), 11), saved: Math.min(t, Math.round(pool * 100) / 100) });
+      }
+      return arr;
+    })(),
     goal: (s.goal && isFinite(Number(s.goal.target)) && Number(s.goal.target) > 0) ? {
       name: (s.goal.name||'').toString().slice(0,60) || 'هدفي',
       target: Math.round(Number(s.goal.target)*100)/100,
@@ -1025,15 +1060,18 @@ function savingsPot(upToKey){
   }
   return total;
 }
-function goalInfo(){
-  const g = state.goal;
+function goalsList(){ return (state && Array.isArray(state.goals)) ? state.goals : []; }
+function goalAllocated(){ return goalsList().reduce((a, g) => a + (Number(g.saved) || 0), 0); }
+function goalFree(){ return Math.max(0, Math.round((savingsPot(curMonthKey()) - goalAllocated()) * 100) / 100); }
+function goalInfo(g0){
+  const g = g0 || goalsList()[0];
   if(!g) return null;
-  const saved = savingsPot(curMonthKey());
+  const saved = Number(g.saved) || 0;
   const left = Math.max(0, g.target - saved);
   const monthsLeft = Math.max(1, monthIndex(g.byMonth) - monthIndex(curMonthKey()) + 1);
   return {
     ...g, saved, left, monthsLeft,
-    pct: Math.min(100, Math.round((saved / g.target) * 100)),
+    pct: g.target > 0 ? Math.min(100, Math.round((saved / g.target) * 100)) : 0,
     perMonth: left / monthsLeft,
     late: saved < g.target && monthIndex(g.byMonth) < monthIndex(curMonthKey())
   };
@@ -1697,7 +1735,7 @@ function homeHTML(){
   </section>` : ''}
 
   <section class="card">
-    <h2>الادخار <span class="muted" data-act="goal-edit" style="color:var(--green2)">${g ? 'تعديل ›' : ''}</span></h2>
+    <h2>الادخار <span class="muted" data-act="goal-edit" style="color:var(--green2)">${goalsList().length > 1 ? goalsList().length + ' أهداف ›' : (g ? 'تعديل ›' : '')}</span></h2>
     ${g ? `
       <div class="goal">
         ${ringHTML(g.pct)}
@@ -1895,17 +1933,19 @@ function settingsHTML(){
   return `
   <div class="top" style="padding-top:18px"><b style="font-size:19px">الإعدادات</b></div>
   <section class="card">
-    <h2>هدف الادخار <span class="muted" data-act="goal-edit" style="color:var(--green2)">تعديل ›</span></h2>
-    ${g ? `<div class="goal">
-        ${ringHTML(g.pct)}
+    <h2>أهداف الادخار <span class="muted" style="color:var(--green2)">${goalsList().length} هدف</span></h2>
+    ${goalsList().length ? goalsList().map(gg => { const gi = goalInfo(gg); return `<div class="goal" data-act="goal-edit" data-id="${gg.id}" style="cursor:pointer">
+        ${ringHTML(gi.pct)}
         <div class="info">
-          <b>${esc(g.name)}</b>
-          <small><span class="num" dir="ltr">${fmt(g.saved)} / ${fmt(g.target)}</span> د.م</small>
-          <small>باقي <b style="color:var(--ink)" class="num">${fmt(g.perMonth)}</b> د.م ف الشهر</small>
-          <small>حتى ${monthName(g.byMonth)} · ${g.monthsLeft} شهر</small>
+          <b>${esc(gi.name)}</b>
+          <small><span class="num" dir="ltr">${fmt(gi.saved)} / ${fmt(gi.target)}</span> د.م</small>
+          <small>${gi.left > 0 ? 'باقي <b style="color:var(--ink)" class="num">' + fmt(gi.perMonth) + '</b> د.م ف الشهر' : 'وصلت للهدف ✓'}</small>
+          <small>حتى ${monthName(gi.byMonth)} · ${gi.monthsLeft} شهر</small>
         </div>
-      </div>`
-      : `<div class="empty" style="padding:14px 0 6px"><b>بلا هدف</b>حدّد مبلغاً وتاريخاً</div><button class="btn ghost" data-act="goal-edit">حدّد هدفاً</button>`}
+      </div>`; }).join('')
+      : `<div class="empty" style="padding:14px 0 6px"><b>بلا هدف</b>حدّد مبلغاً وتاريخاً</div>`}
+    <p class="hint" style="margin-top:10px">المعزول كامل: ${fmt(savingsPot(curMonthKey()))} · موزّع على الأهداف: ${fmt(goalAllocated())} · بلا هدف: ${fmt(goalFree())}</p>
+    <button class="btn ghost" style="margin-top:8px" data-act="goal-edit">+ هدف جديد</button>
     <div class="divider"></div>
     <div class="linkrow" data-act="savings" style="border-top:0">
       <span>الادخار الشهري · ${monthName(curMonth)}<br><span class="muted">كيتحسب من المتاح للصرف</span></span>
@@ -2097,19 +2137,21 @@ function openSavingsSheet(){
   setTimeout(() => { const el = document.getElementById('fSav'); if(el) el.focus(); }, 180);
 }
 
-function openGoalSheet(){
-  const g = state.goal;
+function openGoalSheet(id){
+  const g = id ? goalsList().find(x => x.id === id) : null;
+  const free = goalFree() + (g ? (Number(g.saved) || 0) : 0);
   openSheet(`
     <div class="handle"></div>
-    <h3>هدف الادخار</h3>
-    <label class="field"><small>الاسم</small><input id="gName" maxlength="60" value="${g ? esc(g.name) : ''}" placeholder="مثلا: طوموبيل، سفر، احتياط"></label>
+    <h3>${g ? 'تعديل هدف' : 'هدف جديد'}</h3>
+    <label class="field"><small>الاسم</small><input id="gName" maxlength="40" value="${g ? esc(g.name) : ''}" placeholder="مثلا: طوموبيل، سفر، احتياط"></label>
     <div class="f2">
-      <label class="field"><small>المبلغ (د.م)</small><input id="gTarget" inputmode="decimal" value="${g ? g.target : ''}" placeholder="20000"></label>
+      <label class="field"><small>المبلغ المستهدف (د.م)</small><input id="gTarget" inputmode="decimal" value="${g ? g.target : ''}" placeholder="20000"></label>
       <label class="field"><small>حتى شهر</small><input id="gBy" type="month" value="${g ? g.byMonth : addMonth(curMonthKey(), 11)}"></label>
     </div>
-    <p class="hint" style="margin-bottom:12px">التقدم كيتحسب من مجموع اللي عزلتيه ف الشهور. باقي لكل شهر = اللي باقي ÷ عدد الشهور.</p>
-    <button class="btn primary" data-act="save-goal">حفظ</button>
-    ${g ? '<button class="btn danger" data-act="del-goal">حذف الهدف</button>' : ''}
+    <label class="field"><small>المعزول لهذا الهدف (د.م)</small><input id="gSaved" inputmode="decimal" value="${g ? g.saved : ''}" placeholder="0"></label>
+    <p class="hint" style="margin-bottom:12px">عندك ${fmt(free)} د.م معزولة ما موزّعة. باقي لكل شهر = اللي باقي ÷ عدد الشهور.</p>
+    <button class="btn primary" data-act="save-goal" data-id="${g ? g.id : ''}">حفظ</button>
+    ${g ? '<button class="btn danger" data-act="del-goal" data-id="' + g.id + '">حذف الهدف</button>' : ''}
   `);
 }
 
@@ -2415,14 +2457,24 @@ function saveSavings(){
   save(); closeSheet(); render(); toast('تحفظ مبلغ الادخار');
 }
 
-function saveGoal(){
-  const name = (document.getElementById('gName').value || '').trim().slice(0,60);
+function saveGoal(id){
+  const name = (document.getElementById('gName').value || '').trim().slice(0,40);
   const target = parseAmount(document.getElementById('gTarget').value);
   const by = document.getElementById('gBy').value;
+  const savedEl = document.getElementById('gSaved');
+  const saved = savedEl ? parseAmount(savedEl.value) : 0;
   if(!isFinite(target) || target <= 0){ toast('كتب مبلغ صحيح'); return; }
   if(!/^\d{4}-\d{2}$/.test(by)){ toast('اختار الشهر'); return; }
-  state.goal = { name: name || 'هدفي', target: Math.round(target*100)/100, byMonth: by };
+  if(!state.goals) state.goals = [];
+  const rec = { id: id || uid('g'), name: name || 'هدفي', target: Math.round(target * 100) / 100, byMonth: by, saved: (isFinite(saved) && saved > 0) ? Math.round(saved * 100) / 100 : 0 };
+  const i = state.goals.findIndex(x => x.id === rec.id);
+  if(i >= 0) state.goals[i] = rec; else state.goals.push(rec);
   save(); closeSheet(); render(); toast('تحفظ الهدف');
+}
+function deleteGoal(id){
+  if(!confirm('تحذف هاد الهدف؟')) return;
+  state.goals = goalsList().filter(x => x.id !== id);
+  save(); closeSheet(); render(); toast('تحذف الهدف');
 }
 
 function saveCommit(){
@@ -2819,9 +2871,9 @@ document.addEventListener('click', (e) => {
     else if(a === 'savings') openSavingsSheet();
     else if(a === 'save-sav') saveSavings();
     else if(a === 'clear-sav'){ state.savings[curMonth] = 0; save(); closeSheet(); render(); toast('تمسح مبلغ الادخار'); }
-    else if(a === 'goal-edit') openGoalSheet();
-    else if(a === 'save-goal') saveGoal();
-    else if(a === 'del-goal'){ if(confirm('تحذف الهدف؟')){ state.goal = null; save(); closeSheet(); render(); } }
+    else if(a === 'goal-edit') openGoalSheet(act.dataset.id || null);
+    else if(a === 'save-goal') saveGoal(act.dataset.id || null);
+    else if(a === 'del-goal') deleteGoal(act.dataset.id || null);
     else if(a === 'save-mv') saveMovement();
     else if(a === 'del-mv') deleteMovement();
     else if(a === 'add-commit') openCommitSheet();
