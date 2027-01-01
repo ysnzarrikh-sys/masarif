@@ -91,6 +91,11 @@
   .kpi b{font-size:15px;font-weight:600}
 .num{font-variant-numeric:tabular-nums;letter-spacing:-.2px}
   .card .big{display:flex;align-items:baseline;gap:6px;flex-wrap:wrap}
+  .picklist{display:flex;flex-direction:column;gap:6px;max-height:58vh;overflow:auto;padding-bottom:4px}
+  .pickrow{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:11px 12px;border-radius:12px;background:var(--bg);border:1px solid transparent;text-align:start;font:inherit;color:var(--ink);width:100%}
+  .pickrow.on{border-color:var(--green2);background:var(--mint)}
+  .pickrow b{font-weight:600;font-size:14px}
+  .pickrow small{color:var(--muted);font-size:11.5px;font-variant-numeric:tabular-nums}
   .card .big i{font-style:normal;font-size:14px;font-weight:500;opacity:.72}
   .income-setup h2{font-size:17px}
   .income-setup p{margin-top:6px}
@@ -239,9 +244,9 @@
       <div><b>مصاريفي</b><small>ما يدخل، ما يخرج، وما تدخره</small></div>
     </div>
     <div class="topbar">
-      <span class="pill country">المغرب</span>
-      <button class="pill" data-act="cur-cycle" aria-label="العملة">د.م</button>
-      <button class="pill" data-act="lang-toggle" aria-label="اللغة">${LANG === 'fr' ? 'FR' : 'ع'}</button>
+      <button class="pill country" data-act="country-sheet" aria-label="البلد">المغرب</button>
+      <button class="pill" data-act="cur-sheet" aria-label="العملة">د.م</button>
+      <button class="pill" data-act="lang-sheet" aria-label="اللغة">ع</button>
     </div>
     <button class="iconbtn" id="btnSettings" aria-label="الإعدادات">
       <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .34 1.87l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.7 1.7 0 0 0-1.87-.34 1.7 1.7 0 0 0-1 1.55V21a2 2 0 1 1-4 0v-.09a1.7 1.7 0 0 0-1.11-1.55 1.7 1.7 0 0 0-1.87.34l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.7 1.7 0 0 0 .34-1.87 1.7 1.7 0 0 0-1.55-1H3a2 2 0 1 1 0-4h.09A1.7 1.7 0 0 0 4.64 9a1.7 1.7 0 0 0-.34-1.87l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.7 1.7 0 0 0 9 4.64h.09A1.7 1.7 0 0 0 10.64 3V3a2 2 0 1 1 4 0v.09a1.7 1.7 0 0 0 1 1.55 1.7 1.7 0 0 0 1.87-.34l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.7 1.7 0 0 0-.34 1.87V9a1.7 1.7 0 0 0 1.55 1H21a2 2 0 1 1 0 4h-.09a1.7 1.7 0 0 0-1.51 1z"/></svg>
@@ -285,15 +290,111 @@ const LS_KEY = 'masarif.v2';
 
 /* ============ اللغة: العربية الفصحى (افتراضي) و الفرنسية ============ */
 const CUR = {
-  MAD: { sym: 'د.م', fr: 'DH', name: 'درهم مغربي' },
-  EUR: { sym: '€', fr: '€', name: 'أورو' },
-  USD: { sym: '$', fr: '$', name: 'دولار أمريكي' },
-  GBP: { sym: '£', fr: '£', name: 'جنيه إسترليني' },
-  CHF: { sym: 'CHF', fr: 'CHF', name: 'فرنك سويسري' },
-  CAD: { sym: 'C$', fr: 'C$', name: 'دولار كندي' },
-  AED: { sym: 'د.إ', fr: 'AED', name: 'درهم إماراتي' },
-  SAR: { sym: 'ر.س', fr: 'SAR', name: 'ريال سعودي' }
+  MAD: { sym: 'د.م', fr: 'DH', name: 'درهم مغربي', nameFr: 'dirham marocain' },
+  EUR: { sym: '€', fr: '€', name: 'أورو', nameFr: 'euro' },
+  USD: { sym: '$', fr: '$', name: 'دولار أمريكي', nameFr: 'dollar américain' },
+  GBP: { sym: '£', fr: '£', name: 'جنيه إسترليني', nameFr: 'livre sterling' },
+  CHF: { sym: 'CHF', fr: 'CHF', name: 'فرنك سويسري', nameFr: 'franc suisse' },
+  CAD: { sym: 'C$', fr: 'C$', name: 'دولار كندي', nameFr: 'dollar canadien' },
+  AED: { sym: 'د.إ', fr: 'AED', name: 'درهم إماراتي', nameFr: 'dirham émirati' },
+  SAR: { sym: 'ر.س', fr: 'SAR', name: 'ريال سعودي', nameFr: 'riyal saoudien' },
+  QAR: { sym: 'ر.ق', fr: 'QAR', name: 'ريال قطري', nameFr: 'riyal qatari' },
+  KWD: { sym: 'د.ك', fr: 'KWD', name: 'دينار كويتي', nameFr: 'dinar koweïtien' },
+  BHD: { sym: 'د.ب', fr: 'BHD', name: 'دينار بحريني', nameFr: 'dinar bahreïni' },
+  OMR: { sym: 'ر.ع', fr: 'OMR', name: 'ريال عماني', nameFr: 'rial omanais' },
+  JOD: { sym: 'د.أ', fr: 'JOD', name: 'دينار أردني', nameFr: 'dinar jordanien' },
+  EGP: { sym: 'ج.م', fr: 'EGP', name: 'جنيه مصري', nameFr: 'livre égyptienne' },
+  TND: { sym: 'د.ت', fr: 'TND', name: 'دينار تونسي', nameFr: 'dinar tunisien' },
+  DZD: { sym: 'د.ج', fr: 'DZD', name: 'دينار جزائري', nameFr: 'dinar algérien' },
+  LYD: { sym: 'د.ل', fr: 'LYD', name: 'دينار ليبي', nameFr: 'dinar libyen' },
+  MRU: { sym: 'أ.م', fr: 'MRU', name: 'أوقية موريتانية', nameFr: 'ouguiya mauritanienne' },
+  TRY: { sym: '₺', fr: 'TRY', name: 'ليرة تركية', nameFr: 'livre turque' },
+  CNY: { sym: '¥', fr: 'CNY', name: 'يوان صيني', nameFr: 'yuan chinois' },
+  JPY: { sym: '¥', fr: 'JPY', name: 'ين ياباني', nameFr: 'yen japonais' },
+  INR: { sym: '₹', fr: 'INR', name: 'روبية هندية', nameFr: 'roupie indienne' },
+  PKR: { sym: '₨', fr: 'PKR', name: 'روبية باكستانية', nameFr: 'roupie pakistanaise' },
+  IDR: { sym: 'Rp', fr: 'IDR', name: 'روبية إندونيسية', nameFr: 'roupie indonésienne' },
+  MYR: { sym: 'RM', fr: 'MYR', name: 'رينغيت ماليزي', nameFr: 'ringgit malaisien' },
+  SGD: { sym: 'S$', fr: 'SGD', name: 'دولار سنغافوري', nameFr: 'dollar singapourien' },
+  HKD: { sym: 'HK$', fr: 'HKD', name: 'دولار هونغ كونغ', nameFr: 'dollar de Hong Kong' },
+  KRW: { sym: '₩', fr: 'KRW', name: 'وون كوري', nameFr: 'won coréen' },
+  AUD: { sym: 'A$', fr: 'AUD', name: 'دولار أسترالي', nameFr: 'dollar australien' },
+  NZD: { sym: 'NZ$', fr: 'NZD', name: 'دولار نيوزيلندي', nameFr: 'dollar néo-zélandais' },
+  ZAR: { sym: 'R', fr: 'ZAR', name: 'راند جنوب أفريقي', nameFr: 'rand sud-africain' },
+  NGN: { sym: '₦', fr: 'NGN', name: 'نيرة نيجيرية', nameFr: 'naira nigérian' },
+  KES: { sym: 'KSh', fr: 'KES', name: 'شلن كيني', nameFr: 'shilling kényan' },
+  BRL: { sym: 'R$', fr: 'BRL', name: 'ريال برازيلي', nameFr: 'réal brésilien' },
+  MXN: { sym: 'MX$', fr: 'MXN', name: 'بيزو مكسيكي', nameFr: 'peso mexicain' },
+  ARS: { sym: 'AR$', fr: 'ARS', name: 'بيزو أرجنتيني', nameFr: 'peso argentin' },
+  RUB: { sym: '₽', fr: 'RUB', name: 'روبل روسي', nameFr: 'rouble russe' },
+  SEK: { sym: 'kr', fr: 'SEK', name: 'كرونة سويدية', nameFr: 'couronne suédoise' },
+  NOK: { sym: 'kr', fr: 'NOK', name: 'كرونة نرويجية', nameFr: 'couronne norvégienne' },
+  DKK: { sym: 'kr', fr: 'DKK', name: 'كرونة دنماركية', nameFr: 'couronne danoise' },
+  PLN: { sym: 'zł', fr: 'PLN', name: 'زلوتي بولندي', nameFr: 'zloty polonais' },
+  CZK: { sym: 'Kč', fr: 'CZK', name: 'كرونة تشيكية', nameFr: 'couronne tchèque' },
+  HUF: { sym: 'Ft', fr: 'HUF', name: 'فورنت هنغاري', nameFr: 'forint hongrois' },
+  RON: { sym: 'lei', fr: 'RON', name: 'ليو روماني', nameFr: 'leu roumain' }
 };
+/* البلدان: المغرب أولاً، و بلا «الصحراء الغربية» (قاعدة ثابتة) */
+const COUNTRIES = [
+  { c:'MA', ar:'المغرب', fr:'Maroc', cur:'MAD' },
+  { c:'DZ', ar:'الجزائر', fr:'Algérie', cur:'DZD' },
+  { c:'TN', ar:'تونس', fr:'Tunisie', cur:'TND' },
+  { c:'LY', ar:'ليبيا', fr:'Libye', cur:'LYD' },
+  { c:'MR', ar:'موريتانيا', fr:'Mauritanie', cur:'MRU' },
+  { c:'EG', ar:'مصر', fr:'Égypte', cur:'EGP' },
+  { c:'SA', ar:'السعودية', fr:'Arabie saoudite', cur:'SAR' },
+  { c:'AE', ar:'الإمارات', fr:'Émirats arabes unis', cur:'AED' },
+  { c:'QA', ar:'قطر', fr:'Qatar', cur:'QAR' },
+  { c:'KW', ar:'الكويت', fr:'Koweït', cur:'KWD' },
+  { c:'BH', ar:'البحرين', fr:'Bahreïn', cur:'BHD' },
+  { c:'OM', ar:'عُمان', fr:'Oman', cur:'OMR' },
+  { c:'JO', ar:'الأردن', fr:'Jordanie', cur:'JOD' },
+  { c:'TR', ar:'تركيا', fr:'Turquie', cur:'TRY' },
+  { c:'FR', ar:'فرنسا', fr:'France', cur:'EUR' },
+  { c:'ES', ar:'إسبانيا', fr:'Espagne', cur:'EUR' },
+  { c:'PT', ar:'البرتغال', fr:'Portugal', cur:'EUR' },
+  { c:'IT', ar:'إيطاليا', fr:'Italie', cur:'EUR' },
+  { c:'DE', ar:'ألمانيا', fr:'Allemagne', cur:'EUR' },
+  { c:'BE', ar:'بلجيكا', fr:'Belgique', cur:'EUR' },
+  { c:'NL', ar:'هولندا', fr:'Pays-Bas', cur:'EUR' },
+  { c:'IE', ar:'إيرلندا', fr:'Irlande', cur:'EUR' },
+  { c:'AT', ar:'النمسا', fr:'Autriche', cur:'EUR' },
+  { c:'GR', ar:'اليونان', fr:'Grèce', cur:'EUR' },
+  { c:'FI', ar:'فنلندا', fr:'Finlande', cur:'EUR' },
+  { c:'LU', ar:'لوكسمبورغ', fr:'Luxembourg', cur:'EUR' },
+  { c:'CY', ar:'قبرص', fr:'Chypre', cur:'EUR' },
+  { c:'MT', ar:'مالطا', fr:'Malte', cur:'EUR' },
+  { c:'GB', ar:'المملكة المتحدة', fr:'Royaume-Uni', cur:'GBP' },
+  { c:'CH', ar:'سويسرا', fr:'Suisse', cur:'CHF' },
+  { c:'SE', ar:'السويد', fr:'Suède', cur:'SEK' },
+  { c:'NO', ar:'النرويج', fr:'Norvège', cur:'NOK' },
+  { c:'DK', ar:'الدنمارك', fr:'Danemark', cur:'DKK' },
+  { c:'PL', ar:'بولندا', fr:'Pologne', cur:'PLN' },
+  { c:'CZ', ar:'التشيك', fr:'Tchéquie', cur:'CZK' },
+  { c:'HU', ar:'هنغاريا', fr:'Hongrie', cur:'HUF' },
+  { c:'RO', ar:'رومانيا', fr:'Roumanie', cur:'RON' },
+  { c:'RU', ar:'روسيا', fr:'Russie', cur:'RUB' },
+  { c:'US', ar:'الولايات المتحدة', fr:'États-Unis', cur:'USD' },
+  { c:'CA', ar:'كندا', fr:'Canada', cur:'CAD' },
+  { c:'MX', ar:'المكسيك', fr:'Mexique', cur:'MXN' },
+  { c:'BR', ar:'البرازيل', fr:'Brésil', cur:'BRL' },
+  { c:'AR', ar:'الأرجنتين', fr:'Argentine', cur:'ARS' },
+  { c:'CN', ar:'الصين', fr:'Chine', cur:'CNY' },
+  { c:'JP', ar:'اليابان', fr:'Japon', cur:'JPY' },
+  { c:'KR', ar:'كوريا الجنوبية', fr:'Corée du Sud', cur:'KRW' },
+  { c:'IN', ar:'الهند', fr:'Inde', cur:'INR' },
+  { c:'PK', ar:'باكستان', fr:'Pakistan', cur:'PKR' },
+  { c:'ID', ar:'إندونيسيا', fr:'Indonésie', cur:'IDR' },
+  { c:'MY', ar:'ماليزيا', fr:'Malaisie', cur:'MYR' },
+  { c:'SG', ar:'سنغافورة', fr:'Singapour', cur:'SGD' },
+  { c:'HK', ar:'هونغ كونغ', fr:'Hong Kong', cur:'HKD' },
+  { c:'AU', ar:'أستراليا', fr:'Australie', cur:'AUD' },
+  { c:'NZ', ar:'نيوزيلندا', fr:'Nouvelle-Zélande', cur:'NZD' },
+  { c:'ZA', ar:'جنوب أفريقيا', fr:'Afrique du Sud', cur:'ZAR' },
+  { c:'NG', ar:'نيجيريا', fr:'Nigeria', cur:'NGN' },
+  { c:'KE', ar:'كينيا', fr:'Kenya', cur:'KES' }
+];
 const LANG_KEY = 'masarif.lang';
 let LANG = (localStorage.getItem(LANG_KEY) === 'fr') ? 'fr' : 'ar';
 const LOCALE = () => LANG === 'fr' ? 'fr-FR' : 'ar-MA';
@@ -318,7 +419,11 @@ Object.assign(I18N, {
   "Fermer": ["إغلاق", "Fermer"],
   "Ajouter une opération": ["إضافة حركة", "Ajouter une opération"],
   "Langue : français": ["اللغة: العربية", "Langue : français"],
-  "اللغة: العربية": ["اللغة: العربية", "Langue : français"]
+  "اللغة: العربية": ["اللغة: العربية", "Langue : français"],
+  "البلد": ["البلد", "Pays"],
+  "اختر البلد": ["اختر البلد", "Choisir le pays"],
+  "اختر العملة": ["اختر العملة", "Choisir la devise"],
+  "اختر اللغة": ["اختر اللغة", "Choisir la langue"]
 });
 const I18N_REV = (function(){
   const o = {};
@@ -653,6 +758,7 @@ function normalizeState(s){
     assets: Array.isArray(s.assets) ? s.assets.filter(a => a && isFinite(Number(a.value))).map(a => ({ id: a.id || uid('as'), name: (a.name || '').toString().slice(0, 40) || 'أصل', value: Math.round(Number(a.value) * 100) / 100 })) : [],
     nw: (s.nw && typeof s.nw === 'object') ? s.nw : {},
     currency: CUR[s.currency] ? s.currency : 'MAD',
+    country: (function(){ const c = String(s.country || ''); return COUNTRIES.some(x => x.c === c) ? c : 'MA'; })(),
     cls: (function(){
       const def = {};
       CATS.expense.forEach(c => { def[c.id] = (c.id === 'fun' || c.id === 'clothes' || c.id === 'other') ? 'habit' : ((c.id === 'education') ? 'useful' : 'need'); });
@@ -800,9 +906,10 @@ function renderTop(){
   try{
     const bar = document.querySelector('.topbar');
     if(bar){
-      bar.innerHTML = '<span class="pill country">' + (LANG === 'fr' ? 'Maroc' : 'المغرب') + '</span>' +
-        '<button class="pill" data-act="cur-cycle" aria-label="العملة">' + (LANG === 'fr' ? CUR[curCode()].fr : CUR[curCode()].sym) + '</button>' +
-        '<button class="pill" data-act="lang-toggle" aria-label="اللغة">' + (LANG === 'fr' ? 'FR' : 'ع') + '</button>';
+      const co = countryInfo();
+      bar.innerHTML = '<button class="pill country" data-act="country-sheet" aria-label="البلد">' + esc(LANG === 'fr' ? co.fr : co.ar) + '</button>' +
+        '<button class="pill" data-act="cur-sheet" aria-label="العملة">' + esc(curPill()) + '</button>' +
+        '<button class="pill" data-act="lang-sheet" aria-label="اللغة">' + (LANG === 'fr' ? 'FR' : 'ع') + '</button>';
     }
   }catch(e){}
 }
@@ -1276,6 +1383,55 @@ function clsHTML(){
   </section>`;
 }
 
+function countryInfo(){
+  const c = String(state && state.country || 'MA');
+  return COUNTRIES.find(x => x.c === c) || COUNTRIES[0];
+}
+function curPill(){
+  const k = curCode();
+  if(LANG === 'fr') return CUR[k].fr || k;
+  const sym = CUR[k].sym;
+  return /[A-Za-z]/.test(sym) ? k : sym;
+}
+function setCountry(code){
+  const c = COUNTRIES.find(x => x.c === code);
+  if(!c) return;
+  state.country = code;
+  if(CUR[c.cur]) state.currency = c.cur;
+  save(); closeSheet(); render();
+  toast((LANG === 'fr' ? 'Pays : ' : 'البلد: ') + (LANG === 'fr' ? c.fr : c.ar));
+}
+function pickSheetHTML(title, ph, rows){
+  return '<h2 style="margin:8px 0 10px">' + title + '</h2>' +
+    '<input id="sheetQ" type="search" autocomplete="off" placeholder="' + ph + '" aria-label="' + ph + '" style="width:100%;padding:11px 12px;border-radius:12px;border:1px solid var(--line);background:var(--bg);font:inherit;color:var(--ink);margin-bottom:10px">' +
+    '<div class="picklist">' + rows.join('') + '</div>' +
+    '<div class="empty" id="pickEmpty" style="display:none">' + (LANG === 'fr' ? 'Aucun résultat' : 'لا توجد نتيجة') + '</div>';
+}
+function openCountrySheet(){
+  const rows = COUNTRIES.map(c => {
+    const on = c.c === countryInfo().c;
+    return '<button class="pickrow' + (on ? ' on' : '') + '" data-act="set-country" data-val="' + c.c + '" data-q="' + esc(c.ar + ' ' + c.fr + ' ' + c.c + ' ' + c.cur) + '">' +
+      '<b>' + esc(LANG === 'fr' ? c.fr : c.ar) + '</b><small>' + c.cur + '</small></button>';
+  });
+  openSheet(pickSheetHTML(LANG === 'fr' ? 'Pays' : 'البلد', LANG === 'fr' ? 'Chercher un pays…' : 'ابحث عن بلد…', rows));
+}
+function openCurrencySheet(){
+  const rows = Object.keys(CUR).map(k => {
+    const on = k === curCode();
+    const main = LANG === 'fr' ? CUR[k].nameFr : CUR[k].name;
+    const side = LANG === 'fr' ? (k + ' · ' + CUR[k].fr) : k;
+    return '<button class="pickrow' + (on ? ' on' : '') + '" data-act="set-cur" data-val="' + k + '" data-q="' + esc(k + ' ' + CUR[k].name + ' ' + CUR[k].nameFr + ' ' + CUR[k].sym) + '">' +
+      '<b>' + esc(main) + '</b><small>' + esc(side) + '</small></button>';
+  });
+  openSheet(pickSheetHTML(LANG === 'fr' ? 'Devise' : 'العملة', LANG === 'fr' ? 'Chercher une devise…' : 'ابحث عن عملة…', rows));
+}
+function openLangSheet(){
+  const rows = [
+    '<button class="pickrow' + (LANG === 'ar' ? ' on' : '') + '" data-act="set-lang" data-val="ar" data-q="العربية arabe ar"><b>العربية</b><small>AR</small></button>',
+    '<button class="pickrow' + (LANG === 'fr' ? ' on' : '') + '" data-act="set-lang" data-val="fr" data-q="Français française فرنسية fr"><b>Français</b><small>FR</small></button>'
+  ];
+  openSheet(pickSheetHTML(LANG === 'fr' ? 'Langue' : 'اللغة', LANG === 'fr' ? 'Chercher…' : 'ابحث…', rows));
+}
 function cycleCurrency(){
   const order = ['MAD', 'EUR', 'USD'];
   const i = order.indexOf(curCode());
@@ -1286,7 +1442,7 @@ function setCurrency(c){
   if(!CUR[c]) return;
   state.currency = c;
   save(); closeSheet(); render();
-  toast('العملة: ' + c);
+  toast((LANG === 'fr' ? 'Devise : ' : 'العملة: ') + c);
 }
 function otherCurHTML(){
   const o = otherCurrencies(curMonthKey());
@@ -1672,6 +1828,18 @@ const sheetEl = document.getElementById('sheet');
 const backdropEl = document.getElementById('backdrop');
 let draft = null;
 
+function pickFilter(){
+  const q = (sheetEl.querySelector('#sheetQ') || {}).value || '';
+  const needle = q.trim().toLowerCase();
+  let any = false;
+  sheetEl.querySelectorAll('.pickrow').forEach(b => {
+    const hit = !needle || String(b.dataset.q || '').toLowerCase().indexOf(needle) > -1;
+    b.style.display = hit ? '' : 'none';
+    if(hit) any = true;
+  });
+  const em = sheetEl.querySelector('#pickEmpty');
+  if(em) em.style.display = any ? 'none' : '';
+}
 function openSheet(html){
   sheetEl.innerHTML = '<button class="sheet-x" data-act="close" aria-label="سد">✕</button>' + html;
   sheetEl.scrollTop = 0;
@@ -2314,6 +2482,11 @@ document.addEventListener('click', (e) => {
     else if(a === 'export') exportData();
     else if(a === 'set-cur') setCurrency(act.dataset.cur);
     else if(a === 'cur-cycle') cycleCurrency();
+    else if(a === 'country-sheet') openCountrySheet();
+    else if(a === 'cur-sheet') openCurrencySheet();
+    else if(a === 'lang-sheet') openLangSheet();
+    else if(a === 'set-country') setCountry(act.dataset.val);
+    else if(a === 'set-lang') setLang(act.dataset.val === 'fr' ? 'fr' : 'ar');
     else if(a === 'lang-toggle') setLang(LANG === 'fr' ? 'ar' : 'fr');
     else if(a === 'cls') openCls();
     else if(a === 'set-cls') setCls(act.dataset.id, act.dataset.v);
@@ -2353,6 +2526,7 @@ document.addEventListener('submit', (e) => {
 });
 
 backdropEl.addEventListener('click', closeSheet);
+sheetEl.addEventListener('input', (e) => { if(e.target && e.target.id === 'sheetQ') pickFilter(); });
 document.addEventListener('keydown', (e) => { if(e.key === 'Escape') closeSheet(); });
 document.getElementById('fab').addEventListener('click', () => openAddSheet());
 document.getElementById('btnSettings').addEventListener('click', () => { view = 'settings'; closeSheet(); render(); window.scrollTo({top:0}); });
