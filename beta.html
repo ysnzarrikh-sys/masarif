@@ -903,7 +903,13 @@ function normalizeState(s){
       rate: Math.max(0, Number(d.rate) || 0),
       months: Math.max(0, Number(d.months) || 0),
       monthly: Math.max(0, Number(d.monthly) || 0),
-      settled: !!d.settled
+      settled: !!d.settled,
+      pays: Array.isArray(d.pays) ? d.pays.filter(p => p && isFinite(Number(p.amount)) && Number(p.amount) > 0).map(p => ({
+        id: p.id || uid('p'),
+        date: String(p.date || d.date || todayStr()).slice(0, 10),
+        amount: Math.round(Number(p.amount) * 100) / 100,
+        note: (p.note || '').toString().slice(0, 80)
+      })) : []
     })) : [],
     backup: {
       email: (s.backup && String(s.backup.email || '').trim()) || 'yacine.zarrikh.contact@gmail.com',
@@ -2515,20 +2521,68 @@ function debtCost(d){
   if(d.rate > 0 && d.months > 0) return Math.round(d.amount * (1 + (d.rate / 100) * (d.months / 12)) * 100) / 100;
   return d.amount;
 }
+function debtPaid(d){ return Math.round(((d && d.pays) || []).reduce((a, p) => a + Number(p.amount || 0), 0) * 100) / 100; }
+function debtLeft(d){ return Math.max(0, Math.round((Number(d.amount || 0) - debtPaid(d)) * 100) / 100); }
+function debtOpenSum(dir){ return Math.round(state.debts.filter(d => !d.settled && d.dir === dir).reduce((a, d) => a + debtLeft(d), 0) * 100) / 100; }
+function openPayForm(id){
+  const d = state.debts.find(x => x.id === id);
+  if(!d) return;
+  const left = debtLeft(d);
+  const rows = (d.pays || []).slice().sort((a,b) => (b.date||'').localeCompare(a.date||''));
+  openSheet(`
+    <div class="handle"></div>
+    <h3>خلص ${esc(d.name)}</h3>
+    <p class="hint">المبلغ ${fmt(d.amount)} د.م · خلصت ${fmt(debtPaid(d))} د.م · <b>الباقي ${fmt(left)} د.م</b></p>
+    <div class="f2">
+      <label class="field"><small>المبلغ (د.م)</small><input id="pAmount" inputmode="decimal" value="${left > 0 ? left : ''}" placeholder="0"></label>
+      <label class="field"><small>التاريخ</small><input id="pDate" type="date" value="${todayStr()}"></label>
+    </div>
+    <label class="field"><small>ملاحظة (اختياري)</small><input id="pNote" maxlength="80" placeholder="مثلا: الشهر الأول"></label>
+    <button class="btn primary" data-act="pay-debt" data-id="${d.id}">سجّل الدفعة</button>
+    ${rows.length ? '<div class="divider"></div><h2 style="font-size:13px">الدفعات</h2>' + rows.map(pp => `
+      <div class="linkrow" style="border-top:0">
+        <span><b class="num" dir="ltr">${esc(pp.date)}</b>${pp.note ? '<br><span class="muted">' + esc(pp.note) + '</span>' : ''}</span>
+        <span class="row" style="gap:8px"><b class="num">${fmt(pp.amount)}</b>
+        <button class="btn ghost" style="padding:6px 10px;font-size:12px;color:var(--red)" data-act="del-pay" data-id="${d.id}" data-pid="${pp.id}">حذف</button></span>
+      </div>`).join('') : ''}
+    <button class="btn ghost" data-act="debts" style="margin-top:10px">رجّع للديون</button>
+  `);
+}
+function payDebt(id){
+  const d = state.debts.find(x => x.id === id);
+  if(!d) return;
+  const amt = parseAmount(document.getElementById('pAmount') ? document.getElementById('pAmount').value : '');
+  const date = (document.getElementById('pDate') || {}).value || todayStr();
+  const note = (document.getElementById('pNote') || {}).value || '';
+  if(!(amt > 0)) return toast('دخل مبلغ صحيح');
+  if(amt > debtLeft(d) + 0.001) return toast('المبلغ أكبر من الباقي (' + fmt(debtLeft(d)) + ')');
+  if(!Array.isArray(d.pays)) d.pays = [];
+  d.pays.push({ id: uid('p'), date: String(date).slice(0,10), amount: Math.round(amt*100)/100, note: String(note).slice(0,80) });
+  if(debtLeft(d) <= 0.001) d.settled = true;
+  save(); openPayForm(id); render();
+  toast('تسجلت الدفعة');
+}
+function delPay(id, pid){
+  const d = state.debts.find(x => x.id === id);
+  if(!d || !Array.isArray(d.pays)) return;
+  d.pays = d.pays.filter(p => p.id !== pid);
+  if(d.settled && debtLeft(d) > 0.001) d.settled = false;
+  save(); openPayForm(id); render();
+}
 function openDebts(){
   const open = state.debts.filter(d => !d.settled).slice().sort((a, b) => (b.rate || 0) - (a.rate || 0));
   const done = state.debts.filter(d => d.settled);
-  const out = open.filter(d => d.dir === 'out').reduce((a,b) => a + b.amount, 0);
-  const inn = open.filter(d => d.dir === 'in').reduce((a,b) => a + b.amount, 0);
+  const out = open.filter(d => d.dir === 'out').reduce((a,b) => a + debtLeft(b), 0);
+  const inn = open.filter(d => d.dir === 'in').reduce((a,b) => a + debtLeft(b), 0);
   const row = d => `
     <div class="linkrow" style="border-top:0">
-      <span><b>${esc(d.name)}</b><br><span class="muted">${d.dir === 'out' ? 'سلفتيه' : 'تسلّفتي منو'} · ${d.date}${d.note ? ' · ' + esc(d.note) : ''}</span></span>
+      <span><b>${esc(d.name)}</b><br><span class="muted">${d.dir === 'out' ? 'سلفتيه' : 'تسلّفتي منو'} · ${d.date}${debtPaid(d) > 0 ? ' · خلص ' + fmt(debtPaid(d)) + ' من ' + fmt(d.amount) : ''}${d.note ? ' · ' + esc(d.note) : ''}</span></span>
       <span class="row" style="gap:8px">
-        <b class="num" style="color:${d.dir === 'out' ? 'var(--green2)' : 'var(--red)'}">${fmt(d.amount)}</b>
+        <b class="num" style="color:${d.dir === 'out' ? 'var(--green2)' : 'var(--red)'}">${fmt(debtLeft(d))}</b>
         ${(d.rate > 0 || d.months > 0) ? `<span class="muted" style="font-size:11px">${d.rate > 0 ? d.rate + '% · ' : ''}الكلفة ${fmt(debtCost(d))}</span>` : ''}
         ${d.settled
           ? `<button class="btn ghost" style="padding:6px 10px;font-size:12px" data-act="unsettle-debt" data-id="${d.id}">رجّع</button>`
-          : `<button class="btn ghost" style="padding:6px 10px;font-size:12px" data-act="settle-debt" data-id="${d.id}">خلّص</button>`}
+          : `<button class="btn ghost" style="padding:6px 10px;font-size:12px" data-act="pay-debt-form" data-id="${d.id}">خلّص</button>`}
         <button class="btn ghost" style="padding:6px 10px;font-size:12px;color:var(--red)" data-act="del-debt" data-id="${d.id}">حذف</button>
       </span>
     </div>`;
@@ -2573,6 +2627,11 @@ function saveDebt(){
 function settleDebt(id){
   const d = state.debts.find(x => x.id === id);
   if(!d) return;
+  const left = debtLeft(d);
+  if(left > 0.001){
+    if(!Array.isArray(d.pays)) d.pays = [];
+    d.pays.push({ id: uid('p'), date: todayStr(), amount: left, note: '' });
+  }
   d.settled = true; save(); openDebts(); render();
   toast(d.dir === 'out' ? 'تسدد ليك ' + d.name : 'سددتي ل ' + d.name);
 }
@@ -2588,8 +2647,8 @@ function deleteDebt(id){
 }
 function debtsHTML(){
   const open = state.debts.filter(d => !d.settled);
-  const out = open.filter(d => d.dir === 'out').reduce((a,b) => a + b.amount, 0);
-  const inn = open.filter(d => d.dir === 'in').reduce((a,b) => a + b.amount, 0);
+  const out = open.filter(d => d.dir === 'out').reduce((a,b) => a + debtLeft(b), 0);
+  const inn = open.filter(d => d.dir === 'in').reduce((a,b) => a + debtLeft(b), 0);
   if(!open.length) return '';
   return `
   <section class="card">
@@ -2882,6 +2941,9 @@ document.addEventListener('click', (e) => {
     else if(a === 'debts') openDebts();
     else if(a === 'save-debt') saveDebt();
     else if(a === 'settle-debt') settleDebt(act.dataset.id);
+    else if(a === 'pay-debt-form') openPayForm(act.dataset.id);
+    else if(a === 'pay-debt') payDebt(act.dataset.id);
+    else if(a === 'del-pay') delPay(act.dataset.id, act.dataset.pid);
     else if(a === 'unsettle-debt') unsettleDebt(act.dataset.id);
     else if(a === 'del-debt') deleteDebt(act.dataset.id);
     else if(a === 'safeinfo') openSafeSheet();
