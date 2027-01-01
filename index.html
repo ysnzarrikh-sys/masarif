@@ -321,6 +321,7 @@ const I18N_PAT = [
   [/^(.+) · مصروف$/, m => LANG === 'fr' ? (m[1] + ' · dépense') : (m[1] + ' · مصروف')],
   [/^(.+) · مدخول$/, m => LANG === 'fr' ? (m[1] + ' · revenu') : (m[1] + ' · مدخول')],
   [/^اليوم (\d+) من (\d+)$/, m => LANG === 'fr' ? ('Jour ' + m[1] + ' sur ' + m[2]) : ('اليوم ' + m[1] + ' من ' + m[2])],
+  [/^يوم (\d+) · (.+) · (.+) في السنة$/, m => LANG === 'fr' ? ('Jour ' + m[1] + ' · ' + (tr1(m[2]) || m[2]) + ' · ' + m[3] + ' par an') : ('يوم ' + m[1] + ' · ' + m[2] + ' · ' + m[3] + ' في السنة')],
   [/^(\S+) (\d+) · (.+)$/, m => (tr1(m[1]) || m[1]) + ' ' + m[2] + ' · ' + (tr1(m[3]) || m[3])],
   [/^(\S+) (\d+)$/, m => (tr1(m[1]) || m[1]) + ' ' + m[2]],
   [/^(.+) · (\d+)% من المصروف$/, m => LANG === 'fr' ? ((tr1(m[1]) || m[1]) + ' · ' + m[2] + '% des dépenses') : (m[1] + ' · ' + m[2] + '% من المصروف')],
@@ -351,6 +352,8 @@ const I18N_PAT = [
   [/^(\S+) (\d+) · revenu$/, m => (tr1(m[1]) || m[1]) + ' ' + m[2] + ' · revenu'],
   [/^كتب مجموع المدخول اللي توصّلتي به ف (.+) باش نحسبو الرصيد\. إلا تزاد مدخول آخر من بعد، سجّلو بوحدو\.$/, m => LANG === 'fr' ? ('Saisis le total reçu en ' + (tr1(m[1]) || m[1]) + ' pour calculer le solde. Un autre revenu plus tard ? Enregistre-le séparément.') : ('اكتب مجموع الدخل الذي وصلت به في ' + m[1] + ' لحساب الرصيد. إذا وصل دخل آخر لاحقاً، سجّله وحده.')],
   [/^ما كاين حتى حركة ف (.+)\. دوس على \+ باش تزيد وحدة\.$/, m => LANG === 'fr' ? ('Aucune opération en ' + (tr1(m[1]) || m[1]) + '. Appuie sur + pour en ajouter.') : ('لا توجد أي حركة في ' + m[1] + '. اضغط على + لإضافة واحدة.')],
+  [/^أصول (.+) − التزامات (.+)$/, m => LANG === 'fr' ? ('Actifs ' + m[1] + ' − passifs ' + m[2]) : ('أصول ' + m[1] + ' − التزامات ' + m[2])],
+  [/^Dépensé (.+) د\.م de plus$/, m => LANG === 'fr' ? ('Dépensé ' + m[1] + ' DH de plus') : ('صرفت ' + m[1] + ' د.م أكثر')],
   [/^حسن$/, () => LANG === 'fr' ? 'Hassan' : 'حسن']
 ];
 function tr1(t){
@@ -413,9 +416,28 @@ function applyLang(root){
     });
   }
 }
+let ORIG_TOP = null, ORIG_NAV = null;
+function captureOriginals(){
+  try{
+    const t = document.querySelector('.top');
+    const nv = document.querySelector('.tabbar');
+    if(t && ORIG_TOP === null) ORIG_TOP = t.innerHTML;
+    if(nv && ORIG_NAV === null) ORIG_NAV = nv.innerHTML;
+  }catch(e){}
+}
+function restoreStatic(){
+  try{
+    const t = document.querySelector('.top');
+    const nv = document.querySelector('.tabbar');
+    if(t && ORIG_TOP !== null) t.innerHTML = ORIG_TOP;
+    if(nv && ORIG_NAV !== null) nv.innerHTML = ORIG_NAV;
+  }catch(e){}
+}
 function setLang(l){
   LANG = (l === 'fr') ? 'fr' : 'ar';
   try{ localStorage.setItem(LANG_KEY, LANG); }catch(e){}
+  captureOriginals();
+  restoreStatic();
   closeSheet(); render();
   toast(LANG === 'fr' ? 'Langue : français' : 'اللغة: العربية');
 }
@@ -2323,6 +2345,7 @@ window.MASARIF = {
   set budgetMode(v){ budgetMode = v; }
 };
 
+captureOriginals();
 render();
 try{
   if('serviceWorker' in navigator && location.protocol === 'https:'){
