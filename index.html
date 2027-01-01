@@ -421,6 +421,38 @@ Object.assign(I18N, {
   "Langue : français": ["اللغة: العربية", "Langue : français"],
   "اللغة: العربية": ["اللغة: العربية", "Langue : français"],
   "البلد": ["البلد", "Pays"],
+  "أُضيف الأصل": ["أُضيف الأصل", "Actif ajouté"],
+  "اختار الشهر": ["اختر الشهر", "Choisis le mois"],
+  "اكتب اسم الأصل": ["اكتب اسم الأصل", "Saisis le nom de l'actif"],
+  "اكتب قيمة صحيحة": ["اكتب قيمة صحيحة", "Saisis une valeur valide"],
+  "الملف ما فيهش شي بيانات": ["الملف لا يحتوي على بيانات", "Le fichier ne contient aucune donnée"],
+  "الملف ماشي JSON صحيح": ["الملف ليس JSON صحيحاً", "Le fichier n'est pas un JSON valide"],
+  "تحذف الالتزام": ["حُذف الالتزام", "Engagement supprimé"],
+  "تحذف الدين": ["حُذف الدين", "Dette supprimée"],
+  "تحذف الأصل": ["حُذف الأصل", "Actif supprimé"],
+  "تحذف كلشي": ["حُذف كل شيء", "Tout est effacé"],
+  "تحذفت الحركة": ["حُذفت الحركة", "Opération supprimée"],
+  "تحفظ الهدف": ["حُفظ الهدف", "Objectif enregistré"],
+  "تحفظ مبلغ الادخار": ["حُفظ مبلغ الادخار", "Montant d'épargne enregistré"],
+  "تستوردت البيانات": ["استُوردت البيانات", "Données importées"],
+  "تسجّل المدخول ديال الشهر": ["سُجّل دخل الشهر", "Revenu du mois enregistré"],
+  "تسجّل: هذا الشهر لم يصمد": ["سُجّل: هذا الشهر لم يصمد", "Enregistré : ce mois n'a pas tenu"],
+  "تصدرت النسخة": ["صُدّرت النسخة", "Copie exportée"],
+  "تصيفطت النسخة": ["أُرسلت النسخة", "Copie envoyée"],
+  "تمسح مبلغ الادخار": ["مُسح مبلغ الادخار", "Montant d'épargne effacé"],
+  "تنزلات النسخة (JSON و CSV)": ["نُزّلت النسخة (JSON و CSV)", "Copie téléchargée (JSON et CSV)"],
+  "ثُبّت رقم هذا الشهر": ["ثُبّت رقم هذا الشهر", "Chiffre du mois figé"],
+  "رجع غير مخلص": ["أُرجع إلى غير مسدّد", "Remis en non payé"],
+  "سجّل الدخل أولاً": ["سجّل الدخل أولاً", "Saisis d'abord le revenu"],
+  "كتب اسم الالتزام": ["اكتب اسم الالتزام", "Saisis le nom de l'engagement"],
+  "كتب شكون": ["اكتب مَن", "Indique qui"],
+  "كتب مبلغ صحيح": ["اكتب مبلغاً صحيحاً", "Saisis un montant valide"],
+  "كتب مبلغ صحيح، ولا اختار ما عنديش دخل": ["اكتب مبلغاً صحيحاً، أو اختر «لا دخل لي»", "Saisis un montant valide, ou choisis « pas de revenu »"],
+  "ما قدرتش نخزن البيانات ف هاد المتصفح": ["تعذّر الحفظ في هذا المتصفح", "Impossible d'enregistrer dans ce navigateur"],
+  "ما قدرتش نصدّر": ["تعذّر التصدير", "Export impossible"],
+  "ما قدرتش ننزل النسخة": ["تعذّر تنزيل النسخة", "Téléchargement impossible"],
+  "حتى شهر": ["حتى شهر", "Jusqu'au mois"],
+  "ما غاديش نذكروك": ["لن نذكّرك", "Pas de rappel"],
   "الأصناف": ["الأصناف", "Catégories"],
   "زيد ولا بدل صنف": ["زيد ولا بدّل صنف", "Ajouter ou modifier une catégorie"],
   "تعديل صنف": ["تعديل صنف", "Modifier la catégorie"],
@@ -467,7 +499,8 @@ const I18N_PAT = [
   [/^باقي (.+)$/, m => LANG === 'fr' ? ('Reste ' + m[1]) : ('الباقي ' + m[1])],
   [/^مستحق ف (\d+) أيام$/, m => LANG === 'fr' ? ('Dû sous ' + m[1] + ' jours') : ('مستحق خلال ' + m[1] + ' أيام')],
   [/^آخر نسخة من (\d+) يوم$/, m => LANG === 'fr' ? ('Dernière copie il y a ' + m[1] + ' jours') : ('آخر نسخة منذ ' + m[1] + ' يوم')],
-  [/^حتى (.+) · (\d+) شهر$/, m => LANG === 'fr' ? ('Jusqu\'à ' + m[1] + ' · ' + m[2] + ' mois') : ('حتى ' + m[1] + ' · ' + m[2] + ' شهر')],
+  [/^حتى (.+) · (\d+) شهر$/, m => LANG === 'fr' ? ('Jusqu\'à ' + trMonth(m[1]) + ' · ' + m[2] + ' mois') : ('حتى ' + m[1] + ' · ' + m[2] + ' شهر')],
+  [/^حتى (.+)$/, m => LANG === 'fr' ? ('Jusqu\'à ' + trMonth(m[1])) : ('حتى ' + m[1])],
   [/^د.م · عليك$/, () => LANG === 'fr' ? 'DH · tu dois' : 'د.م · عليك'],
   [/^مصاريفي$/, () => LANG === 'fr' ? 'Mes dépenses' : 'مصاريفي'],
   [/^(\d{1,2}) (\S+) (\d{4})$/, m => (m[1] + ' ' + (I18N[m[2]] ? I18N[m[2]][LANG === 'fr' ? 1 : 0] : m[2]) + ' ' + m[3])],
@@ -517,6 +550,12 @@ const I18N_PAT = [
   [/^يوم (\d+) · (.+) · (.+)$/, m => LANG === 'fr' ? ('Jour ' + m[1] + ' · ' + (tr1(m[2]) || m[2]) + ' · ' + (tr1(m[3]) || m[3])) : ('يوم ' + m[1] + ' · ' + m[2] + ' · ' + m[3])],
   [/^الادخار · (.+)$/, m => LANG === 'fr' ? ('Épargne · ' + (tr1(m[1]) || m[1])) : ('الادخار · ' + m[1])],
   [/^يوم$/, () => LANG === 'fr' ? 'Jour' : 'يوم'],
+  [/^النسبة صارت (\d+)%$/, m => LANG === 'fr' ? ('Le taux est passé à ' + m[1] + ' %') : ('النسبة صارت ' + m[1] + '%')],
+  [/^تم اقتطاع (.+) قبل الإنفاق$/, m => LANG === 'fr' ? (m[1] + ' mis de côté avant dépense') : ('تم اقتطاع ' + m[1] + ' قبل الإنفاق')],
+  [/^تسجل مصروف: (.+)$/, m => LANG === 'fr' ? ('Dépense enregistrée : ' + (tr1(m[1]) || m[1])) : ('تسجل مصروف: ' + m[1])],
+  [/^العملة: (.+)$/, m => LANG === 'fr' ? ('Devise : ' + m[1]) : ('العملة: ' + m[1])],
+  [/^البلد: (.+)$/, m => { const c = COUNTRIES.find(x => x.ar === m[1] || x.fr === m[1]); const nm = c ? (LANG === 'fr' ? c.fr : c.ar) : m[1]; return (LANG === 'fr' ? 'Pays : ' : 'البلد: ') + nm; }],
+  [/^اللغة: العربية$/, () => LANG === 'fr' ? 'Langue : arabe' : 'اللغة: العربية'],
   [/^(\d+) صنف مصروف · (\d+) صنف مدخول$/, m => LANG === 'fr' ? (m[1] + ' catégories de dépense · ' + m[2] + ' de revenu') : (m[1] + ' صنف مصروف · ' + m[2] + ' صنف مدخول')],
   [/^(.+) · (.+)$/, m => (tr1(m[1]) || m[1]) + ' · ' + (tr1(m[2]) || m[2])],
   [/^عندك (\d+) حركة بهاد الصنف، غادي يتحولو لـ«(.+)»\. تحذف الصنف\؟$/, m => LANG === 'fr' ? ('Tu as ' + m[1] + ' opérations sur cette catégorie, elles passeront à « ' + (tr1(m[2]) || m[2]) + ' ». Supprimer ?') : ('عندك ' + m[1] + ' حركة بهذا الصنف، ستنتقل إلى «' + m[2] + '». تحذف الصنف؟')],
@@ -650,6 +689,12 @@ function daysInMonth(key){ const [y,m] = key.split('-').map(Number); return new 
 function monthIndex(key){ const [y,m] = key.split('-').map(Number); return y*12 + (m-1); }
 function monthFromIndex(i){ return Math.floor(i/12)+'-'+pad2((i%12)+1); }
 function monthName(key){ const [y,m] = key.split('-').map(Number); return MONTHS_AR[m-1]+' '+y; }
+/* «يونيو 2027» → «juin 2027»: الشهر داخل جملة مركبة */
+function trMonth(s){
+  const parts = String(s == null ? '' : s).trim().split(/\s+/);
+  if(parts.length === 2){ const m = tr1(parts[0]); if(m && m !== parts[0]) return m + ' ' + parts[1]; }
+  return tr1(String(s || '')) || String(s || '');
+}
 function addMonth(key, delta){ return monthFromIndex(monthIndex(key)+delta); }
 function normDigits(s){
   return String(s)
@@ -1367,8 +1412,11 @@ function addAsset(){
   toast('أُضيف الأصل');
 }
 function delAsset(id){
-  state.assets = assetsList().filter(a => a.id !== id);
+  const a = assetsList().find(x => x.id === id);
+  if(!confirm('تحذف ' + (a ? a.name : 'هاد الأصل') + '؟')) return;
+  state.assets = assetsList().filter(x => x.id !== id);
   save(); openNetWorth(); render();
+  toast('تحذف الأصل');
 }
 function netWorthHTML(){
   const nw = netWorth();
