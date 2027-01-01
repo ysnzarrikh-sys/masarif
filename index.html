@@ -421,6 +421,33 @@ Object.assign(I18N, {
   "Langue : français": ["اللغة: العربية", "Langue : français"],
   "اللغة: العربية": ["اللغة: العربية", "Langue : français"],
   "البلد": ["البلد", "Pays"],
+  "لائحة المشتريات": ["لائحة المشتريات", "Liste de courses"],
+  "خاوية": ["فارغة", "Vide"],
+  "زيد عناصر و شوف شحال غادي تصرف": ["أضف عناصر وانظر كم ستصرف", "Ajoute des articles et vois le total"],
+  "بلا لائحة": ["بلا لائحة", "Aucune liste"],
+  "تقريباً": ["تقريباً", "Environ"],
+  "عنصر جديد": ["عنصر جديد", "Nouvel article"],
+  "الثمن": ["الثمن", "Prix"],
+  "زيد": ["زيد", "Ajouter"],
+  "حذف": ["حذف", "Supprimer"],
+  "تشرا": ["اشتُري", "Achetés"],
+  "مسح اللي تشرا": ["مسح الذي اشتُري", "Effacer les achetés"],
+  "التذكير بالشراء": ["التذكير بالشراء", "Rappel de courses"],
+  "الوقت": ["الوقت", "Heure"],
+  "ذكّرني": ["ذكّرني", "Me rappeler"],
+  "بدل التذكير": ["بدّل التذكير", "Changer le rappel"],
+  "حيّدو": ["أزِل", "Retirer"],
+  "كتب اسم العنصر": ["اكتب اسم العنصر", "Saisis le nom de l'article"],
+  "تزاد للائحة": ["أُضيف إلى اللائحة", "Ajouté à la liste"],
+  "تحذف من اللائحة": ["حُذف من اللائحة", "Retiré de la liste"],
+  "تمسح اللي تشرا": ["مُسح الذي اشتُري", "Achetés effacés"],
+  "تحيد التذكير": ["أُزيل التذكير", "Rappel retiré"],
+  "اختار الوقت": ["اختر الوقت", "Choisis l'heure"],
+  "اختار وقت جاي": ["اختر وقتاً قادماً", "Choisis une heure à venir"],
+  "اللائحة خاوية": ["اللائحة فارغة", "Liste vide"],
+  "زيد اللي خاصك تشري": ["أضف ما تحتاج شراءه", "Ajoute ce qu'il faut acheter"],
+  "كلشي تشرا ✓": ["كل شيء اشتُري ✓", "Tout est acheté ✓"],
+  "ما كاين تذكير. التطبيق كيذكرك و هو محلول.": ["لا يوجد تذكير. التطبيق يذكّرك وهو مفتوح.", "Aucun rappel. L'application te rappelle quand elle est ouverte."],
   "أُضيف الأصل": ["أُضيف الأصل", "Actif ajouté"],
   "اختار الشهر": ["اختر الشهر", "Choisis le mois"],
   "اكتب اسم الأصل": ["اكتب اسم الأصل", "Saisis le nom de l'actif"],
@@ -773,7 +800,7 @@ function uid(p){ return (p||'m') + Date.now().toString(36) + Math.random().toStr
 
 /* ============ الحالة ============ */
 function emptyState(){
-  return { v:2, movements:[], cats:{expense:[], income:[]}, budgets:{}, savings:{}, zeroIncomeMonths:{}, commitments:[], debts:[], backup:{email:'yacine.zarrikh.contact@gmail.com', weekly:false, lastAt:null}, ui:{hide:false, hideAll:false}, save:{pct:5, log:{}, done:{}}, ess:{food:true, rent:true, utilities:true, phone:true, transport:true, health:true}, weekCap:0, assets:[], nw:{}, cls:{}, currency:'MAD', goal:null, lastCat:{expense:'food', income:'salary'} };
+  return { v:2, movements:[], cats:{expense:[], income:[]}, budgets:{}, savings:{}, zeroIncomeMonths:{}, commitments:[], debts:[], backup:{email:'yacine.zarrikh.contact@gmail.com', weekly:false, lastAt:null}, ui:{hide:false, hideAll:false}, save:{pct:5, log:{}, done:{}}, ess:{food:true, rent:true, utilities:true, phone:true, transport:true, health:true}, weekCap:0, assets:[], nw:{}, cls:{}, currency:'MAD', goal:null, shop:{items:[], remindAt:null}, lastCat:{expense:'food', income:'salary'} };
 }
 function normalizeState(s){
   const base = emptyState();
@@ -862,6 +889,19 @@ function normalizeState(s){
     nw: (s.nw && typeof s.nw === 'object') ? s.nw : {},
     currency: CUR[s.currency] ? s.currency : 'MAD',
     country: (function(){ const c = String(s.country || ''); return COUNTRIES.some(x => x.c === c) ? c : 'MA'; })(),
+    shop: (function(){
+      const src = (s.shop && typeof s.shop === 'object') ? s.shop : {};
+      const seen = {};
+      const items = (Array.isArray(src.items) ? src.items : []).filter(x => x && String(x.name || '').trim()).map(x => {
+        let id = String(x.id || '').trim();
+        if(!id || seen[id]) id = uid('s');
+        seen[id] = 1;
+        const price = Number(x.price);
+        return { id: id, name: String(x.name).trim().slice(0, 40), qty: String(x.qty == null ? '' : x.qty).trim().slice(0, 12), price: (isFinite(price) && price > 0) ? Math.round(price * 100) / 100 : 0, done: !!x.done, at: x.at || new Date().toISOString() };
+      });
+      const ra = String(src.remindAt || '');
+      return { items: items, remindAt: /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/.test(ra) ? ra.slice(0, 16) : null };
+    })(),
     cls: (function(){
       const def = {};
       CATS.expense.forEach(c => { def[c.id] = (c.id === 'fun' || c.id === 'clothes' || c.id === 'other') ? 'habit' : ((c.id === 'education') ? 'useful' : 'need'); });
@@ -1018,6 +1058,7 @@ function renderTop(){
 }
 function render(){
   renderTop();
+  checkShopReminder();
   if(view === 'home') viewEl.innerHTML = homeHTML();
   else if(view === 'list') viewEl.innerHTML = listHTML();
   else if(view === 'budget') viewEl.innerHTML = budgetHTML();
@@ -1591,7 +1632,7 @@ function homeHTML(){
   const balanced = c.income > 0 && Math.abs(unassigned) < 0.5;
 
   const insights = [];
-  const topCat = CATS.expense.map(cat => ({cat, spent: c.byCat[cat.id] || 0})).sort((a,b) => b.spent - a.spent)[0];
+  const topCat = catsOf('expense').map(cat => ({cat, spent: c.byCat[cat.id] || 0})).sort((a,b) => b.spent - a.spent)[0];
   if(topCat && topCat.spent > 0){
     insights.push({ico:'📊', t:'أكبر صنف هاد الشهر', s:topCat.cat.name + ' · ' + pctOf(topCat.spent, c.expense) + '% من المصروف', v:fmt(topCat.spent) + ' د.م'});
   }
@@ -1631,6 +1672,7 @@ function homeHTML(){
   ${leaksHTML()}
   ${backupHTML()}
   ${spendingChartHTML(c)}
+  ${shopCardHTML()}
   ${debtsHTML()}
 
   <section class="card">
@@ -1892,6 +1934,12 @@ function settingsHTML(){
     </div>
   </section>
   <section class="card">
+    <h2>لائحة المشتريات <span class="muted">${shopPending().length ? shopPending().length + ' باقي' : 'خاوية'}</span></h2>
+    <div class="linkrow" data-act="shop" style="border-top:0">
+      <span>زيد عناصر و شوف شحال غادي تصرف<br><span class="muted">${shopTotal() > 0 ? 'تقريباً ' + fmt(shopTotal()) + ' د.م' : 'بلا لائحة'}</span></span><span class="chev">‹</span>
+    </div>
+  </section>
+  <section class="card">
     <h2>الخصوصية</h2>
     <div class="linkrow" data-act="toggle-hide-all" style="border-top:0">
       <span>إخفاء المبالغ كلها<br><span class="muted">للي كتوري التليفون لناس</span></span>
@@ -2066,6 +2114,114 @@ function openGoalSheet(){
 }
 
 let catDraft = null;
+/* ============ لائحة المشتريات ============ */
+function shopItems(){ return (state.shop && Array.isArray(state.shop.items)) ? state.shop.items : []; }
+function shopPending(){ return shopItems().filter(x => !x.done); }
+function shopTotal(){ return shopPending().reduce((s, x) => s + (Number(x.price) || 0), 0); }
+function shopCardHTML(){
+  const p = shopPending();
+  if(!shopItems().length) return '';
+  const t = shopTotal();
+  return `<section class="card">
+    <h2>لائحة المشتريات <span class="muted" data-act="shop" style="color:var(--green2)">${p.length ? 'تعديل ›' : 'عرض ›'}</span></h2>
+    <div class="linkrow" data-act="shop" style="border-top:0">
+      <span>${p.length ? p.length + ' عنصر باقي' : 'كلشي تشرا ✓'}<br><span class="muted">${p.length && t > 0 ? 'تقريباً ' + fmt(t) + ' د.م' : 'دوس باش تزيد عناصر'}</span></span>
+      <span class="chev">‹</span>
+    </div>
+  </section>`;
+}
+function openShopSheet(){
+  const items = shopItems();
+  const pend = items.filter(x => !x.done), done = items.filter(x => x.done);
+  const row = x => `<div class="linkrow" style="border-top:0;padding:8px 0">
+      <span class="row" style="gap:10px;align-items:center">
+        <button data-act="shop-toggle" data-id="${x.id}" aria-label="${x.done ? 'رجع' : 'شرا'}" style="width:24px;height:24px;border-radius:50%;border:1.5px solid ${x.done ? 'var(--green2)' : 'var(--line)'};background:${x.done ? 'var(--green2)' : 'transparent'};color:#fff;font-size:13px;line-height:1">${x.done ? '✓' : ''}</button>
+        <span><b style="font-size:14px;${x.done ? 'text-decoration:line-through;color:var(--muted)' : ''}">${esc(x.name)}</b>${x.qty ? ' <span class="muted">× ' + esc(x.qty) + '</span>' : ''}${x.price > 0 ? '<br><span class="muted num">' + fmt(x.price) + ' د.م</span>' : ''}</span>
+      </span>
+      <button class="btn ghost" style="padding:5px 9px;font-size:12px;color:var(--red)" data-act="shop-del" data-id="${x.id}">حذف</button>
+    </div>`;
+  openSheet(`
+    <div class="handle"></div>
+    <h3>لائحة المشتريات</h3>
+    <p class="hint" style="margin-bottom:10px">${pend.length ? pend.length + ' عنصر باقي' + (shopTotal() > 0 ? ' · تقريباً ' + fmt(shopTotal()) + ' د.م' : '') : 'كلشي تشرا ✓'}</p>
+    <div class="row" style="gap:8px;align-items:flex-end">
+      <label class="field" style="flex:2;margin:0"><small>عنصر جديد</small><input id="shopName" maxlength="40" placeholder="مثلا: خبز، حليب"></label>
+      <label class="field" style="flex:1;margin:0"><small>الثمن</small><input id="shopPrice" inputmode="decimal" placeholder="0"></label>
+      <button class="btn primary" style="padding:11px 14px" data-act="shop-add">زيد</button>
+    </div>
+    <div style="margin-top:10px">
+      ${pend.length ? pend.map(row).join('') : '<div class="empty" style="padding:8px 0"><b>اللائحة خاوية</b>زيد اللي خاصك تشري</div>'}
+      ${done.length ? '<div class="divider"></div><h2 style="font-size:13px">تشرا</h2>' + done.map(row).join('') + '<button class="btn ghost" style="margin-top:6px" data-act="shop-clear">مسح اللي تشرا</button>' : ''}
+    </div>
+    <div class="divider"></div>
+    <h2 style="font-size:13px">التذكير بالشراء</h2>
+    <p class="hint" style="margin:6px 0 8px">${state.shop && state.shop.remindAt ? 'التذكير مضبوط على ' + esc(state.shop.remindAt.replace('T', ' ')) : 'ما كاين تذكير. التطبيق كيذكرك و هو محلول.'}</p>
+    <div class="row" style="gap:8px;align-items:flex-end">
+      <label class="field" style="flex:1;margin:0"><small>الوقت</small><input id="shopWhen" type="time" value="${(state.shop && state.shop.remindAt) ? state.shop.remindAt.slice(11, 16) : '18:00'}"></label>
+      <button class="btn ghost" data-act="shop-remind">${(state.shop && state.shop.remindAt) ? 'بدل التذكير' : 'ذكّرني'}</button>
+      ${(state.shop && state.shop.remindAt) ? '<button class="btn ghost" data-act="shop-remind-off">حيّدو</button>' : ''}
+    </div>
+  `);
+  setTimeout(() => { const el = document.getElementById('shopName'); if(el) el.focus(); }, 180);
+}
+function addShop(){
+  const nEl = document.getElementById('shopName'), pEl = document.getElementById('shopPrice');
+  const name = ((nEl && nEl.value) || '').trim().slice(0, 40);
+  if(!name){ toast('كتب اسم العنصر'); if(nEl) nEl.focus(); return; }
+  const price = parseAmount(pEl ? pEl.value : '');
+  if(!state.shop) state.shop = { items: [], remindAt: null };
+  state.shop.items.push({ id: uid('s'), name: name, qty: '', price: (isFinite(price) && price > 0) ? Math.round(price * 100) / 100 : 0, done: false, at: new Date().toISOString() });
+  save(); openShopSheet(); render(); toast('تزاد للائحة');
+}
+function toggleShop(id){
+  const it = shopItems().find(x => x.id === id);
+  if(!it) return;
+  it.done = !it.done;
+  save(); openShopSheet(); render();
+}
+function delShop(id){
+  state.shop.items = shopItems().filter(x => x.id !== id);
+  save(); openShopSheet(); render(); toast('تحذف من اللائحة');
+}
+function clearDoneShop(){
+  state.shop.items = shopItems().filter(x => !x.done);
+  save(); openShopSheet(); render(); toast('تمسح اللي تشرا');
+}
+function setShopRemind(off){
+  if(!state.shop) state.shop = { items: [], remindAt: null };
+  if(off){ state.shop.remindAt = null; save(); openShopSheet(); render(); toast('تحيد التذكير'); return; }
+  const el = document.getElementById('shopWhen');
+  const t = (el && el.value) || '18:00';
+  if(!/^\d{2}:\d{2}$/.test(t)){ toast('اختار الوقت'); return; }
+  const now = new Date();
+  const when = todayStr() + 'T' + t;
+  if(when <= ymd(now) + 'T' + pad2(now.getHours()) + ':' + pad2(now.getMinutes())){
+    toast('اختار وقت جاي');
+    return;
+  }
+  state.shop.remindAt = when;
+  save(); openShopSheet(); render();
+  toast('تضبط التذكير على ' + t);
+  try{ if(window.Notification && Notification.permission === 'default') Notification.requestPermission(); }catch(e){}
+}
+function checkShopReminder(){
+  try{
+    const ra = state.shop && state.shop.remindAt;
+    if(!ra) return;
+    const now = ymd(new Date()) + 'T' + pad2(new Date().getHours()) + ':' + pad2(new Date().getMinutes());
+    if(now < ra) return;
+    const p = shopPending();
+    state.shop.remindAt = null;
+    save();
+    if(p.length){
+      const body = p.length + ' عنصر: ' + p.slice(0, 4).map(x => x.name).join('، ');
+      if(window.Notification && Notification.permission === 'granted'){ try{ new Notification('لائحة المشتريات', { body: body }); }catch(e){} }
+      toast('لائحة المشتريات: ' + body);
+    }
+    render();
+  }catch(e){}
+}
+
 function openCatsSheet(){
   const row = (c, type) => `<div class="linkrow" style="border-top:0;padding:9px 0">
       <span class="row" style="gap:9px"><span class="badge" style="background:${c.c};color:${c.t};width:26px;height:26px;font-size:12px">${esc(String(c.name).trim()[0] || '•')}</span><b style="font-size:14px">${esc(c.name)}</b></span>
@@ -2555,7 +2711,7 @@ function doImport(file){
     const raw = (parsed && parsed.data) ? parsed.data : parsed;
     const next = normalizeState(raw);
     const nB = Object.keys(next.budgets).length, nS = Object.keys(next.savings).length;
-    if(!next.movements.length && !next.commitments.length && !nB && !nS && !next.goal && !Object.keys(next.zeroIncomeMonths).length && !next.debts.length){ toast('الملف ما فيهش شي بيانات'); return; }
+    if(!next.movements.length && !next.commitments.length && !nB && !nS && !next.goal && !Object.keys(next.zeroIncomeMonths).length && !next.debts.length && !next.shop.items.length){ toast('الملف ما فيهش شي بيانات'); return; }
     const parts = [];
     if(next.movements.length) parts.push(next.movements.length + ' حركة');
     if(next.commitments.length) parts.push(next.commitments.length + ' التزام');
@@ -2563,6 +2719,7 @@ function doImport(file){
     if(nS) parts.push('ادخار ' + nS + ' شهر');
     if(next.goal) parts.push('هدف الادخار');
     if(next.debts.length) parts.push(next.debts.length + ' دين');
+    if(next.shop.items.length) parts.push(next.shop.items.length + ' عنصر ف لائحة المشتريات');
     if(!confirm('استيراد ' + parts.join(' و ') + '؟ غادي يعوض كل البيانات اللي كاينة دابا.')) return;
     state = next;
     save(); render();
@@ -2685,6 +2842,13 @@ document.addEventListener('click', (e) => {
     else if(a === 'set-cur') setCurrency(act.dataset.cur);
     else if(a === 'cur-cycle') cycleCurrency();
     else if(a === 'cats-edit') openCatsSheet();
+    else if(a === 'shop') openShopSheet();
+    else if(a === 'shop-add') addShop();
+    else if(a === 'shop-toggle') toggleShop(act.dataset.id);
+    else if(a === 'shop-del') delShop(act.dataset.id);
+    else if(a === 'shop-clear') clearDoneShop();
+    else if(a === 'shop-remind') setShopRemind(false);
+    else if(a === 'shop-remind-off') setShopRemind(true);
     else if(a === 'cat-new') openCatSheet(null, act.dataset.type === 'income' ? 'income' : 'expense');
     else if(a === 'cat-edit') openCatSheet(act.dataset.id, act.dataset.type === 'income' ? 'income' : 'expense');
     else if(a === 'cat-del') deleteCat(act.dataset.id, act.dataset.type === 'income' ? 'income' : 'expense');
@@ -2736,6 +2900,7 @@ document.addEventListener('submit', (e) => {
 
 backdropEl.addEventListener('click', closeSheet);
 sheetEl.addEventListener('input', (e) => { if(e.target && e.target.id === 'sheetQ') pickFilter(); });
+setInterval(() => { try{ checkShopReminder(); }catch(e){} }, 30000);
 document.addEventListener('keydown', (e) => { if(e.key === 'Escape') closeSheet(); });
 document.getElementById('fab').addEventListener('click', () => openAddSheet());
 document.getElementById('btnSettings').addEventListener('click', () => { view = 'settings'; closeSheet(); render(); window.scrollTo({top:0}); });
