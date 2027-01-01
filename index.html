@@ -421,6 +421,29 @@ Object.assign(I18N, {
   "Langue : français": ["اللغة: العربية", "Langue : français"],
   "اللغة: العربية": ["اللغة: العربية", "Langue : français"],
   "البلد": ["البلد", "Pays"],
+  "الأصناف": ["الأصناف", "Catégories"],
+  "زيد ولا بدل صنف": ["زيد ولا بدّل صنف", "Ajouter ou modifier une catégorie"],
+  "تعديل صنف": ["تعديل صنف", "Modifier la catégorie"],
+  "صنف جديد": ["صنف جديد", "Nouvelle catégorie"],
+  "اسم الصنف": ["اسم الصنف", "Nom de la catégorie"],
+  "اللون": ["اللون", "Couleur"],
+  "حفظ": ["حفظ", "Enregistrer"],
+  "حذف الصنف": ["حذف الصنف", "Supprimer la catégorie"],
+  "تحذف هاد الصنف؟": ["تحذف هذا الصنف؟", "Supprimer cette catégorie ?"],
+  "تزاد الصنف": ["أُضيف الصنف", "Catégorie ajoutée"],
+  "تعدل الصنف": ["عُدّل الصنف", "Catégorie modifiée"],
+  "تحذف الصنف": ["حُذف الصنف", "Catégorie supprimée"],
+  "كتب اسم الصنف": ["اكتب اسم الصنف", "Saisis le nom de la catégorie"],
+  "هاد الصنف ثابت": ["هذا الصنف ثابت", "Cette catégorie est fixe"],
+  "أصناف المصروف": ["أصناف المصروف", "Catégories de dépense"],
+  "أصناف المدخول": ["أصناف المدخول", "Catégories de revenu"],
+  "+ صنف مصروف جديد": ["+ صنف مصروف جديد", "+ Nouvelle catégorie de dépense"],
+  "+ صنف مدخول جديد": ["+ صنف مدخول جديد", "+ Nouvelle catégorie de revenu"],
+  "تثبيت فوق": ["تثبيت فوق", "Épingler en haut"],
+  "إلغاء التثبيت": ["إلغاء التثبيت", "Détacher"],
+  "تثبتت الحركة": ["ثُبّتت الحركة", "Opération épinglée"],
+  "تحيد التثبيت": ["أُلغي التثبيت", "Épinglage retiré"],
+  "مثبتة": ["مثبتة", "Épinglées"],
   "اختر البلد": ["اختر البلد", "Choisir le pays"],
   "اختر العملة": ["اختر العملة", "Choisir la devise"],
   "اختر اللغة": ["اختر اللغة", "Choisir la langue"]
@@ -494,7 +517,9 @@ const I18N_PAT = [
   [/^يوم (\d+) · (.+) · (.+)$/, m => LANG === 'fr' ? ('Jour ' + m[1] + ' · ' + (tr1(m[2]) || m[2]) + ' · ' + (tr1(m[3]) || m[3])) : ('يوم ' + m[1] + ' · ' + m[2] + ' · ' + m[3])],
   [/^الادخار · (.+)$/, m => LANG === 'fr' ? ('Épargne · ' + (tr1(m[1]) || m[1])) : ('الادخار · ' + m[1])],
   [/^يوم$/, () => LANG === 'fr' ? 'Jour' : 'يوم'],
+  [/^(\d+) صنف مصروف · (\d+) صنف مدخول$/, m => LANG === 'fr' ? (m[1] + ' catégories de dépense · ' + m[2] + ' de revenu') : (m[1] + ' صنف مصروف · ' + m[2] + ' صنف مدخول')],
   [/^(.+) · (.+)$/, m => (tr1(m[1]) || m[1]) + ' · ' + (tr1(m[2]) || m[2])],
+  [/^عندك (\d+) حركة بهاد الصنف، غادي يتحولو لـ«(.+)»\. تحذف الصنف\؟$/, m => LANG === 'fr' ? ('Tu as ' + m[1] + ' opérations sur cette catégorie, elles passeront à « ' + (tr1(m[2]) || m[2]) + ' ». Supprimer ?') : ('عندك ' + m[1] + ' حركة بهذا الصنف، ستنتقل إلى «' + m[2] + '». تحذف الصنف؟')],
   [/^أصول (.+) − التزامات (.+)$/, m => LANG === 'fr' ? ('Actifs ' + m[1] + ' − passifs ' + m[2]) : ('أصول ' + m[1] + ' − التزامات ' + m[2])],
   [/^Dépensé (.+) د\.م de plus$/, m => LANG === 'fr' ? ('Dépensé ' + m[1] + ' DH de plus') : ('صرفت ' + m[1] + ' د.م أكثر')],
   [/^حسن$/, () => LANG === 'fr' ? 'Hassan' : 'حسن']
@@ -650,15 +675,44 @@ function fmt(n){
   return (neg?'−':'') + i + (dec && dec !== '00' ? ','+dec : '');
 }
 function esc(s){ return String(s==null?'':s).replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m])); }
+const CAT_PAL = [
+  {c:'#fde8d7', t:'#a94e17'}, {c:'#e6e6fb', t:'#4a4aa6'}, {c:'#d9f0f5', t:'#0d6b80'},
+  {c:'#e9e3f7', t:'#5b3fa3'}, {c:'#e2f2e0', t:'#2b6b31'}, {c:'#fde0e0', t:'#a33333'},
+  {c:'#e6ecfa', t:'#2f4f9e'}, {c:'#f7e3f1', t:'#9c3a7c'}, {c:'#fdf0cd', t:'#8a6508'},
+  {c:'#ecebe6', t:'#5f635c'}
+];
+/* الأصناف اللي زادها المستعمل (state.cats) — CATX نسخة حية باش catOk تخدم حتى قبل ما يتوجد state */
+let CATX = { expense: [], income: [] };
+function normCats(src){
+  const out = { expense: [], income: [] };
+  ['expense', 'income'].forEach(type => {
+    const used = {};
+    (CATS[type] || []).forEach(c => { used[c.id] = 1; });
+    const arr = Array.isArray(src && src[type]) ? src[type] : [];
+    arr.forEach(c => {
+      if(!c) return;
+      const name = String(c.name || '').trim().slice(0, 24);
+      if(!name) return;
+      let id = String(c.id || '').trim();
+      if(!/^c_/.test(id) || used[id]) id = uid('c_');
+      used[id] = 1;
+      const col = CAT_PAL.find(p => p.c === c.c && p.t === c.t) || CAT_PAL[out[type].length % CAT_PAL.length];
+      out[type].push({ id: id, name: name, c: col.c, t: col.t });
+    });
+  });
+  return out;
+}
+function catsOf(type){ return (CATS[type] || []).concat((CATX && CATX[type]) || []); }
 function catOk(type, id){
-  const list = CATS[type] || [];
+  const list = catsOf(type);
   if(list.some(c => c.id === id)) return id;
   return type === 'income' ? 'other_in' : 'other';
 }
 function catById(type, id){
-  const list = CATS[type] || [];
+  const list = catsOf(type);
   return list.find(c => c.id === id) || {id:'other', name:'أخرى', c:'#ecebe6', t:'#5f635c'};
 }
+function isCustomCat(type, id){ return ((CATX && CATX[type]) || []).some(c => c.id === id); }
 function dayLabel(dateStr){
   const [y,m,d] = dateStr.split('-').map(Number);
   const t = todayStr();
@@ -674,13 +728,16 @@ function uid(p){ return (p||'m') + Date.now().toString(36) + Math.random().toStr
 
 /* ============ الحالة ============ */
 function emptyState(){
-  return { v:2, movements:[], budgets:{}, savings:{}, zeroIncomeMonths:{}, commitments:[], debts:[], backup:{email:'yacine.zarrikh.contact@gmail.com', weekly:false, lastAt:null}, ui:{hide:false, hideAll:false}, save:{pct:5, log:{}, done:{}}, ess:{food:true, rent:true, utilities:true, phone:true, transport:true, health:true}, weekCap:0, assets:[], nw:{}, cls:{}, currency:'MAD', goal:null, lastCat:{expense:'food', income:'salary'} };
+  return { v:2, movements:[], cats:{expense:[], income:[]}, budgets:{}, savings:{}, zeroIncomeMonths:{}, commitments:[], debts:[], backup:{email:'yacine.zarrikh.contact@gmail.com', weekly:false, lastAt:null}, ui:{hide:false, hideAll:false}, save:{pct:5, log:{}, done:{}}, ess:{food:true, rent:true, utilities:true, phone:true, transport:true, health:true}, weekCap:0, assets:[], nw:{}, cls:{}, currency:'MAD', goal:null, lastCat:{expense:'food', income:'salary'} };
 }
 function normalizeState(s){
   const base = emptyState();
   if(!s || typeof s !== 'object') return base;
+  const cats = normCats(s.cats);
+  CATX = cats;
   return {
     v:2,
+    cats: cats,
     movements: Array.isArray(s.movements) ? (function () {
       const seen = {};
       return s.movements.filter(m => m && m.date && isFinite(Number(m.amount)) && Number(m.amount) > 0).map(m => {
@@ -696,6 +753,7 @@ function normalizeState(s){
         amount: Math.round(Number(m.amount)*100)/100,
         note: (m.note||'').toString().slice(0,120),
         createdAt: m.createdAt || new Date().toISOString(),
+        pin: !!m.pin,
         billId: m.billId || null,
         cur: CUR[m.cur] ? m.cur : 'MAD'
       };
@@ -950,7 +1008,7 @@ function mvRowHTML(m){
   const title = esc(cat.name) + (m.note ? ' · ' + esc(m.note) : '');
   return `<div class="mv" data-edit="${m.id}">
     <div class="badge" style="background:${cat.c};color:${cat.t}">${esc(ini(cat.name))}</div>
-    <div class="mid"><b>${title}</b><small>${esc(dayLabel(m.date))} · ${m.type === 'income' ? 'مدخول' : 'مصروف'}</small></div>
+    <div class="mid"><b>${m.pin ? '📌 ' : ''}${title}</b><small>${esc(dayLabel(m.date))} · ${m.type === 'income' ? 'مدخول' : 'مصروف'}</small></div>
     <div class="amt ${m.type === 'income' ? 'in' : 'out'} num" dir="ltr">${sign}${fmt(m.amount)}</div>
   </div>`;
 }
@@ -1613,7 +1671,8 @@ function ringHTML(p){
 
 function listHTML(){
   const c = calc(curMonth);
-  const sorted = c.mv.slice().sort((a,b) => (b.date + b.createdAt).localeCompare(a.date + a.createdAt));
+  const pins = c.mv.filter(m => m.pin).sort((a,b) => (b.date + b.createdAt).localeCompare(a.date + a.createdAt));
+  const sorted = c.mv.filter(m => !m.pin).sort((a,b) => (b.date + b.createdAt).localeCompare(a.date + a.createdAt));
   const groups = [];
   for(const m of sorted){
     let g = groups[groups.length-1];
@@ -1622,6 +1681,7 @@ function listHTML(){
   }
   return `
   ${monthBarHTML(`${c.count} حركة`)}
+  ${pins.length ? `<div class="dayhead"><b>مثبتة</b><span class="num">${pins.length}</span></div>` + pins.map(mvRowHTML).join('') : ''}
   ${groups.length ? groups.map(g => {
     const out = g.items.filter(m => m.type === 'expense').reduce((s,m) => s + m.amount, 0);
     const inn = g.items.filter(m => m.type === 'income').reduce((s,m) => s + m.amount, 0);
@@ -1763,6 +1823,12 @@ function settingsHTML(){
     </div>
   </section>
   <section class="card">
+    <h2>الأصناف <span class="muted" data-act="cats-edit" style="color:var(--green2)">تعديل ›</span></h2>
+    <div class="linkrow" data-act="cats-edit" style="border-top:0">
+      <span>زيد ولا بدل صنف<br><span class="muted">${catsOf('expense').length} صنف مصروف · ${catsOf('income').length} صنف مدخول</span></span><span class="chev">‹</span>
+    </div>
+  </section>
+  <section class="card">
     <h2>نسخة احتياطية <span class="muted">${backupDaysAgo() === null ? 'ما كاين حتى نسخة' : 'آخر نسخة من ' + backupDaysAgo() + ' يوم'}</span></h2>
     <div class="linkrow" data-act="backup" style="border-top:0">
       <span>نسخة احتياطية (إيميل / ملف)<br><span class="muted">JSON + CSV · تصيفطها للايميل ولا واتساب</span></span><span class="chev">‹</span>
@@ -1853,7 +1919,7 @@ function closeSheet(){
   draft = null;
 }
 function chipsHTML(type, sel){
-  return CATS[type].map(c => `<button class="chip ${c.id === sel ? 'on' : ''}" data-pick="${c.id}">${c.name}</button>`).join('');
+  return catsOf(type).map(c => `<button class="chip ${c.id === sel ? 'on' : ''}" data-pick="${c.id}">${esc(c.name)}</button>`).join('');
 }
 function defaultDate(){
   if(curMonth === curMonthKey()) return todayStr();
@@ -1887,6 +1953,7 @@ function openAddSheet(id){
       </select>
     </label>
     <button class="btn primary" data-act="save-mv">${m ? 'حفظ التعديل' : 'حفظ'}</button>
+    ${m ? `<button class="btn ghost" data-act="pin-mv">${m.pin ? 'إلغاء التثبيت' : 'تثبيت فوق'}</button>` : ''}
     ${m ? '<button class="btn danger" data-act="del-mv">حذف الحركة</button>' : ''}
   `);
   if(!m) setTimeout(() => { const el = document.getElementById('fAmount'); if(el) el.focus(); }, 180);
@@ -1948,6 +2015,83 @@ function openGoalSheet(){
     <button class="btn primary" data-act="save-goal">حفظ</button>
     ${g ? '<button class="btn danger" data-act="del-goal">حذف الهدف</button>' : ''}
   `);
+}
+
+let catDraft = null;
+function openCatsSheet(){
+  const row = (c, type) => `<div class="linkrow" style="border-top:0;padding:9px 0">
+      <span class="row" style="gap:9px"><span class="badge" style="background:${c.c};color:${c.t};width:26px;height:26px;font-size:12px">${esc(String(c.name).trim()[0] || '•')}</span><b style="font-size:14px">${esc(c.name)}</b></span>
+      <span class="row" style="gap:6px">
+        <button class="btn ghost" style="padding:5px 9px;font-size:12px" data-act="cat-edit" data-id="${c.id}" data-type="${type}">تعديل</button>
+        ${isCustomCat(type, c.id) ? `<button class="btn danger" style="padding:5px 9px;font-size:12px" data-act="cat-del" data-id="${c.id}" data-type="${type}">حذف</button>` : ''}
+      </span>
+    </div>`;
+  openSheet(`
+    <div class="handle"></div>
+    <h3>الأصناف</h3>
+    <p class="hint" style="margin-bottom:10px">كل صنف عندو اسم و لون. الأصناف اللي زدتي كتزيد معاك فشيت الحركة و فالميزانية.</p>
+    <h4 style="margin:10px 0 2px;font-size:13.5px">أصناف المصروف</h4>
+    ${catsOf('expense').map(c => row(c, 'expense')).join('')}
+    <button class="btn ghost" style="margin:8px 0 4px" data-act="cat-new" data-type="expense">+ صنف مصروف جديد</button>
+    <h4 style="margin:14px 0 2px;font-size:13.5px">أصناف المدخول</h4>
+    ${catsOf('income').map(c => row(c, 'income')).join('')}
+    <button class="btn ghost" style="margin:8px 0 4px" data-act="cat-new" data-type="income">+ صنف مدخول جديد</button>
+  `);
+}
+function openCatSheet(id, type){
+  const c = id ? catById(type, id) : null;
+  catDraft = c ? { id: c.id, type: type, name: c.name, c: c.c, t: c.t } : { id: null, type: type, name: '', c: CAT_PAL[0].c, t: CAT_PAL[0].t };
+  openSheet(`
+    <div class="handle"></div>
+    <h3>${c ? 'تعديل صنف' : 'صنف جديد'}</h3>
+    <label class="field"><small>اسم الصنف</small><input id="catName" maxlength="24" value="${esc(catDraft.name)}" placeholder="مثلا: قهوة، دوا، سفر"></label>
+    <div class="field"><small>اللون</small>
+      <div class="row" style="gap:8px;flex-wrap:wrap;padding-top:4px">
+        ${CAT_PAL.map((p, i) => `<button data-act="cat-color" data-i="${i}" aria-label="اللون ${i + 1}" style="width:30px;height:30px;border-radius:50%;background:${p.c};border:2px solid ${p.c === catDraft.c && p.t === catDraft.t ? p.t : 'transparent'}"></button>`).join('')}
+      </div>
+    </div>
+    <button class="btn primary" data-act="cat-save">حفظ</button>
+    ${c && isCustomCat(type, c.id) ? '<button class="btn danger" data-act="cat-del" data-id="' + c.id + '" data-type="' + type + '">حذف الصنف</button>' : ''}
+  `);
+  setTimeout(() => { const el = document.getElementById('catName'); if(el) el.focus(); }, 180);
+}
+function saveCat(){
+  if(!catDraft) return;
+  const name = (document.getElementById('catName').value || '').trim().slice(0, 24);
+  if(!name){ toast('كتب اسم الصنف'); return; }
+  const type = catDraft.type;
+  if(!state.cats) state.cats = { expense: [], income: [] };
+  if(!Array.isArray(state.cats[type])) state.cats[type] = [];
+  if(catDraft.id){
+    const custom = state.cats[type].find(c => c.id === catDraft.id);
+    if(custom){ custom.name = name; custom.c = catDraft.c; custom.t = catDraft.t; }
+    else return toast('هاد الصنف ثابت');
+  } else {
+    state.cats[type].push({ id: uid('c_'), name: name, c: catDraft.c, t: catDraft.t });
+  }
+  CATX = normCats(state.cats);
+  save(); closeSheet(); render();
+  toast(catDraft.id ? 'تعدل الصنف' : 'تزاد الصنف');
+  catDraft = null;
+}
+function deleteCat(id, type){
+  if(!state.cats || !Array.isArray(state.cats[type])) return;
+  const cat = state.cats[type].find(c => c.id === id);
+  if(!cat) return;
+  const used = state.movements.filter(m => m.cat === id && m.type === type).length;
+  const fallback = type === 'income' ? 'other_in' : 'other';
+  const msg = used
+    ? 'عندك ' + used + ' حركة بهاد الصنف، غادي يتحولو لـ«' + catById(type, fallback).name + '». تحذف الصنف؟'
+    : 'تحذف هاد الصنف؟';
+  if(!confirm(msg)) return;
+  state.cats[type] = state.cats[type].filter(c => c.id !== id);
+  state.movements.forEach(m => { if(m.cat === id && m.type === type) m.cat = fallback; });
+  if(state.budgets && state.budgets[id] != null) delete state.budgets[id];
+  if(state.cls) delete state.cls[id];
+  if(state.ess) delete state.ess[id];
+  CATX = normCats(state.cats);
+  save(); closeSheet(); render();
+  toast('تحذف الصنف');
 }
 
 function openCommitSheet(id){
@@ -2028,6 +2172,7 @@ function saveMovement(){
     id: draft.id || uid('m'), type: draft.type, cat: draft.cat,
     amount: Math.round(amount*100)/100, note, date,
     createdAt: new Date().toISOString(),
+    pin: (state.movements.find(m => m.id === draft.id) || {}).pin || false,
     billId: (state.movements.find(m => m.id === draft.id) || {}).billId || null,
     cur: (function(){ const el = document.getElementById('fCur'); const v = el ? el.value : ''; return CUR[v] ? v : (draft.cur || curCode()); })()
   };
@@ -2040,6 +2185,15 @@ function saveMovement(){
   curMonth = rec.date.slice(0,7);
   render();
   toast(wasEdit ? 'تعدلت الحركة' : 'تزادت الحركة');
+}
+
+function togglePin(){
+  if(!draft || !draft.id) return;
+  const m = state.movements.find(x => x.id === draft.id);
+  if(!m) return;
+  m.pin = !m.pin;
+  save(); closeSheet(); render();
+  toast(m.pin ? 'تثبتت الحركة' : 'تحيد التثبيت');
 }
 
 function deleteMovement(){
@@ -2482,6 +2636,13 @@ document.addEventListener('click', (e) => {
     else if(a === 'export') exportData();
     else if(a === 'set-cur') setCurrency(act.dataset.cur);
     else if(a === 'cur-cycle') cycleCurrency();
+    else if(a === 'cats-edit') openCatsSheet();
+    else if(a === 'cat-new') openCatSheet(null, act.dataset.type === 'income' ? 'income' : 'expense');
+    else if(a === 'cat-edit') openCatSheet(act.dataset.id, act.dataset.type === 'income' ? 'income' : 'expense');
+    else if(a === 'cat-del') deleteCat(act.dataset.id, act.dataset.type === 'income' ? 'income' : 'expense');
+    else if(a === 'cat-color'){ const i = Number(act.dataset.i) || 0; if(catDraft){ catDraft.c = CAT_PAL[i].c; catDraft.t = CAT_PAL[i].t; } openCatSheet(catDraft ? (catDraft.id || null) : null, catDraft ? catDraft.type : 'expense'); if(catDraft){ catDraft.c = CAT_PAL[i].c; catDraft.t = CAT_PAL[i].t; const n = document.getElementById('catName'); if(n) n.value = (catDraft.name || n.value); } }
+    else if(a === 'cat-save') saveCat();
+    else if(a === 'pin-mv') togglePin();
     else if(a === 'country-sheet') openCountrySheet();
     else if(a === 'cur-sheet') openCurrencySheet();
     else if(a === 'lang-sheet') openLangSheet();
