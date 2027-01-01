@@ -48,7 +48,7 @@
   .pill{font-size:11.5px;padding:5px 9px;border-radius:999px;background:var(--card);border:1px solid var(--line);color:var(--ink);font-weight:600}
   .pill.country{background:var(--mint);border-color:transparent;color:var(--green2);font-weight:500}
   .pill:active{background:var(--line)}
-  .iconbtn{width:36px;height:36px;border-radius:12px;display:grid;place-items:center;color:var(--muted)}
+  .iconbtn{width:44px;height:44px;border-radius:12px;display:grid;place-items:center;color:var(--muted)}
   .iconbtn:active{background:var(--line)}
 
   .monthbar{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:10px 0 12px}
@@ -248,7 +248,7 @@
       <button class="pill" data-act="cur-sheet" aria-label="العملة">د.م</button>
       <button class="pill" data-act="lang-sheet" aria-label="اللغة">ع</button>
     </div>
-    <button class="iconbtn" id="btnSettings" aria-label="الإعدادات">
+    <button class="iconbtn" id="btnSettings" data-act="settings" aria-label="الإعدادات">
       <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .34 1.87l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.7 1.7 0 0 0-1.87-.34 1.7 1.7 0 0 0-1 1.55V21a2 2 0 1 1-4 0v-.09a1.7 1.7 0 0 0-1.11-1.55 1.7 1.7 0 0 0-1.87.34l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.7 1.7 0 0 0 .34-1.87 1.7 1.7 0 0 0-1.55-1H3a2 2 0 1 1 0-4h.09A1.7 1.7 0 0 0 4.64 9a1.7 1.7 0 0 0-.34-1.87l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.7 1.7 0 0 0 9 4.64h.09A1.7 1.7 0 0 0 10.64 3V3a2 2 0 1 1 4 0v.09a1.7 1.7 0 0 0 1 1.55 1.7 1.7 0 0 0 1.87-.34l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.7 1.7 0 0 0-.34 1.87V9a1.7 1.7 0 0 0 1.55 1H21a2 2 0 1 1 0 4h-.09a1.7 1.7 0 0 0-1.51 1z"/></svg>
     </button>
   </div>
@@ -2842,6 +2842,7 @@ document.addEventListener('click', (e) => {
     else if(a === 'set-cur') setCurrency(act.dataset.cur);
     else if(a === 'cur-cycle') cycleCurrency();
     else if(a === 'cats-edit') openCatsSheet();
+    else if(a === 'settings'){ view = 'settings'; closeSheet(); render(); window.scrollTo({top:0}); }
     else if(a === 'shop') openShopSheet();
     else if(a === 'shop-add') addShop();
     else if(a === 'shop-toggle') toggleShop(act.dataset.id);
