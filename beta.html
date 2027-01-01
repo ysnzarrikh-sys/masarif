@@ -3447,9 +3447,9 @@ function vInit(){
   if (vOn()) return Promise.resolve();
   vlt.token = ssNewToken();
   vlt.pushed = {};
-  (state.movements || []).forEach(m => { vlt.pushed[m.id] = 1; });
   vSave();
-  return ssRpc('ms_vault_init', { p_token: vlt.token }).catch(() => null);
+  /* أول مرة: كنصيفطو الحركات اللي كاينين دابا للسيرفر */
+  return ssRpc('ms_vault_init', { p_token: vlt.token }).then(() => vPush(true)).catch(() => null);
 }
 function vPush(all){
   if (!vOn()) return Promise.resolve();
