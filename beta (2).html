@@ -3572,6 +3572,149 @@ function vaultCard(){
   }, 1600);
 })();
 
+
+/* ================= تزامن الديون مع المساحة المشتركة ================= */
+function ssDPushed(){ if (!ss.pushedD || typeof ss.pushedD !== 'object') ss.pushedD = {}; return ss.pushedD; }
+function ssDMark(id){ ssDPushed()[id] = 1; ssSave(); }
+function ssPushDebts(all){
+  if (!ssOn()) return Promise.resolve();
+  const set = ssDPushed();
+  const debts = [], pays = [];
+  (state.debts || []).forEach(d => {
+    if (all || !set[d.id]) debts.push({ uid: d.id, name: d.name || '', amount: Number(d.amount) || 0, dir: d.dir === 'in' ? 'in' : 'out', date: d.date, note: d.note || '', settled: !!d.settled });
+    (d.pays || []).forEach(p => { if (all || !set[p.id]) pays.push({ uid: p.id, debt_uid: d.id, date: p.date, amount: Number(p.amount) || 0, note: p.note || '' }); });
+  });
+  if (!debts.length && !pays.length) return Promise.resolve();
+  return ssRpc('ms_debts_push', { p_session: ss.session, p_debts: debts, p_pays: pays }).then(r => {
+    if (r && r.ok) {
+      debts.forEach(d => ssDMark(d.uid));
+      pays.forEach(p => ssDMark(p.uid));
+    }
+    return r;
+  }).catch(() => null);
+}
+function ssPushDebtDelete(id, pays){
+  if (!ssOn() || !id) return Promise.resolve();
+  const body = { p_session: ss.session, p_debts: [{ uid: id, name: '-', amount: 0, date: new Date().toISOString().slice(0,10), deleted: true }], p_pays: [] };
+  (pays || []).forEach(pid => body.p_pays.push({ uid: pid, debt_uid: id, amount: 0, date: new Date().toISOString().slice(0,10), deleted: true }));
+  return ssRpc('ms_debts_push', body).catch(() => null);
+}
+function ssMergeDebts(debts, pays){
+  if (!Array.isArray(debts)) return 0;
+  let n = 0;
+  const byId = {};
+  (state.debts || []).forEach(d => { byId[d.id] = d; });
+  debts.forEach(it => {
+    if (!it || !it.uid) return;
+    const local = byId[it.uid];
+    if (it.deleted) {
+      if (local) { state.debts = state.debts.filter(d => d.id !== it.uid); delete byId[it.uid]; n++; }
+      return;
+    }
+    if (!local) {
+      const d = { id: it.uid, name: it.name || 'واحد', amount: Math.round(Number(it.amount) * 100) / 100, dir: it.dir === 'in' ? 'in' : 'out',
+        date: String(it.date || todayStr()).slice(0, 10), note: it.note || '', rate: 0, months: 0, monthly: 0,
+        settled: !!it.settled, pays: [], by: it.by || '' };
+      state.debts.push(d); byId[d.id] = d; ssDMark(d.id); n++;
+    } else {
+      local.amount = Math.round(Number(it.amount) * 100) / 100;
+      local.name = it.name || local.name;
+      local.dir = it.dir === 'in' ? 'in' : 'out';
+      local.note = it.note || local.note;
+      local.settled = !!it.settled;
+      ssDMark(local.id);
+    }
+  });
+  (pays || []).forEach(p => {
+    if (!p || !p.uid || !p.debt_uid) return;
+    const d = byId[p.debt_uid];
+    if (!d) return;
+    if (!Array.isArray(d.pays)) d.pays = [];
+    const has = d.pays.find(x => x.id === p.uid);
+    if (p.deleted) { if (has) { d.pays = d.pays.filter(x => x.id !== p.uid); n++; } return; }
+    if (!has) { d.pays.push({ id: p.uid, date: String(p.date || '').slice(0, 10), amount: Math.round(Number(p.amount) * 100) / 100, note: p.note || '' }); ssDMark(p.uid); n++; }
+  });
+  return n;
+}
+function ssPullDebts(){
+  if (!ssOn()) return Promise.resolve(0);
+  return ssRpc('ms_debts_pull', { p_session: ss.session }).then(r => {
+    if (!r || !r.ok) return 0;
+    const n = ssMergeDebts(r.debts, r.pays);
+    if (n) { save(); if (typeof render === 'function') render(); }
+    return n;
+  }).catch(() => 0);
+}
+(function debtSyncHook(){
+  const _saveD = save;
+  save = function(){ _saveD(); if (ssOn()) setTimeout(() => ssPushDebts(false), 1600); };
+  const _delDebt = deleteDebt;
+  deleteDebt = function(id){
+    const d = state.debts.find(x => x.id === id);
+    const pays = (d && d.pays || []).map(p => p.id);
+    _delDebt(id);
+    if (ssOn()) ssPushDebtDelete(id, pays);
+  };
+  const _delPay = delPay;
+  delPay = function(id, pid){
+    _delPay(id, pid);
+    if (ssOn()) ssRpc('ms_debts_push', { p_session: ss.session, p_debts: [], p_pays: [{ uid: pid, debt_uid: id, amount: 0, date: new Date().toISOString().slice(0,10), deleted: true }] }).catch(() => null);
+  };
+  setTimeout(() => {
+    if (ssOn()) {
+      ssPullDebts();
+      setInterval(() => { if (!document.hidden && ssOn()) ssPullDebts(); }, 30000);
+    }
+  }, 2200);
+})();
+
+
+/* ================= نسخة احتياطية فالسيرفر (يومية) ================= */
+function vSnapMaybe(){
+  if (!vOn()) return Promise.resolve();
+  const last = vlt.snapAt ? Date.parse(vlt.snapAt) : 0;
+  if (Date.now() - last < 20 * 3600 * 1000) return Promise.resolve();
+  const t = snapTotals(state);
+  if (!t.count) return Promise.resolve();
+  return ssRpc('ms_vault_snap_set', { p_token: vlt.token, p_snap: { at: new Date().toISOString(), count: t.count, total: t.total, data: JSON.stringify(state) } })
+    .then(r => { if (r && r.ok) { vlt.snapAt = new Date().toISOString(); vSave(); } return r; })
+    .catch(() => null);
+}
+function vSnapRestore(){
+  if (!vOn()) return;
+  ssRpc('ms_vault_snap_get', { p_token: vlt.token }).then(r => {
+    const s = r && r.ok ? r.snap : null;
+    if (!s || !s.data) return toast(vT('ما كاين حتى نسخة فالسيرفر', 'Aucune copie sur le serveur'));
+    const cur = snapTotals(state);
+    const when = String(s.at || '').slice(0, 16).replace('T', ' ');
+    const msg = vT('ترجع للنسخة ديال السيرفر (' + when + ')؟\n\nدابا: ' + cur.count + ' حركة · ' + cur.total + ' د.م\nالنسخة: ' + s.count + ' حركة · ' + s.total + ' د.م\n\nالبيانات اللي كاينة دابا كتتعوّض.',
+                    'Restaurer la copie du serveur (' + when + ') ?\n\nMaintenant : ' + cur.count + ' · ' + cur.total + ' DH\nCopie : ' + s.count + ' · ' + s.total + ' DH\n\nLes données actuelles sont remplacées.');
+    if (!confirm(msg)) return;
+    try{
+      const st = normalizeState(JSON.parse(s.data));
+      localStorage.setItem(LS_KEY, JSON.stringify(st));
+      location.reload();
+    }catch(e){ toast(vT('ما قدرتش نرجع النسخة', 'Restauration impossible')); }
+  }).catch(() => toast(vT('ما كاينش اتصال', 'Pas de connexion')));
+}
+function vSnapRow(){
+  if (!vOn()) return '';
+  const when = vlt.snapAt ? String(vlt.snapAt).slice(0, 16).replace('T', ' ') : '';
+  return `<div class="divider"></div>
+    <div class="muted" style="font-size:12.5px">${vT('نسخة السيرفر:', 'Copie serveur :')} ${when ? '<b class="num" dir="ltr">' + esc(when) + '</b>' : vT('ما كاينش بعد', 'pas encore')}</div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px">
+      <button class="btn" type="button" onclick="vSnapMaybe().then(r=>{render();toast(r&&r.ok?vT('تصاوبت نسخة فالسيرفر','Copie serveur créée'):vT('ما تصاوبت والو','Rien créé'))})">${vT('صاوب نسخة فالسيرفر', 'Copier sur le serveur')}</button>
+      <button class="btn" type="button" onclick="vSnapRestore()">${vT('رجّع من السيرفر', 'Restaurer du serveur')}</button>
+    </div>`;
+}
+(function vSnapHook(){
+  const _vc = vaultCard;
+  vaultCard = function(){ return _vc().replace('</section>', vSnapRow() + '</section>'); };
+  const _saveS = save;
+  save = function(){ _saveS(); if (vOn()) setTimeout(vSnapMaybe, 2500); };
+  setTimeout(() => { if (vOn()) vSnapMaybe(); }, 4000);
+})();
+
 </script>
 </body>
 </html>
