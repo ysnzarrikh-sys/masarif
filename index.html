@@ -288,7 +288,18 @@ const I18N_PAT = [
   [/^آخر نسخة من (\d+) يوم$/, m => LANG === 'fr' ? ('Dernière copie il y a ' + m[1] + ' jours') : ('آخر نسخة منذ ' + m[1] + ' يوم')],
   [/^حتى (.+) · (\d+) شهر$/, m => LANG === 'fr' ? ('Jusqu\'à ' + m[1] + ' · ' + m[2] + ' mois') : ('حتى ' + m[1] + ' · ' + m[2] + ' شهر')],
   [/^د.م · عليك$/, () => LANG === 'fr' ? 'DH · tu dois' : 'د.م · عليك'],
-  [/^مصاريفي$/, () => LANG === 'fr' ? 'Mes dépenses' : 'مصاريفي']
+  [/^مصاريفي$/, () => LANG === 'fr' ? 'Mes dépenses' : 'مصاريفي'],
+  [/^(\d{1,2}) (\S+) (\d{4})$/, m => (m[1] + ' ' + (I18N[m[2]] ? I18N[m[2]][LANG === 'fr' ? 1 : 0] : m[2]) + ' ' + m[3])],
+  [/^(\S+) (\d{4})$/, m => ((I18N[m[1]] ? I18N[m[1]][LANG === 'fr' ? 1 : 0] : m[1]) + ' ' + m[2])],
+  [/^الرصيد (.+) − التزامات (.+)$/, m => LANG === 'fr' ? ('Solde ' + m[1] + ' − engagements ' + m[2]) : ('الرصيد ' + m[1] + ' − التزامات ' + m[2])],
+  [/^([\d\s.,]+) د\.م$/, m => LANG === 'fr' ? (m[1] + ' DH') : (m[1] + ' د.م')],
+  [/^([\d\s.,]+) د\.م · (.+)$/, m => LANG === 'fr' ? (m[1] + ' DH · ' + (I18N[m[2]] ? I18N[m[2]][1] : m[2])) : (m[1] + ' د.م · ' + (I18N[m[2]] ? I18N[m[2]][0] : m[2]))],
+  [/^كل عمود كيبين شحال تصرف فنهار واحد · أعلى نهار: (.+)$/, m => LANG === 'fr' ? ('Chaque colonne = un jour · max : ' + m[1]) : ('كل عمود يبيّن مصروف يوم واحد · أعلى يوم: ' + m[1])],
+  [/^صرفت (.+)$/, m => LANG === 'fr' ? ('Dépensé ' + m[1]) : ('صرفت ' + m[1])],
+  [/^دخل (.+)$/, m => LANG === 'fr' ? ('Entré ' + m[1]) : ('دخل ' + m[1])],
+  [/^(.+) · مصروف$/, m => LANG === 'fr' ? (m[1] + ' · dépense') : (m[1] + ' · مصروف')],
+  [/^(.+) · مدخول$/, m => LANG === 'fr' ? (m[1] + ' · revenu') : (m[1] + ' · مدخول')],
+  [/^اليوم (\d+) من (\d+)$/, m => LANG === 'fr' ? ('Jour ' + m[1] + ' sur ' + m[2]) : ('اليوم ' + m[1] + ' من ' + m[2])]
 ];
 function tr1(t){
   const key = String(t || '').trim();
@@ -618,7 +629,7 @@ function render(){
   document.querySelectorAll('.tab').forEach(b => b.classList.toggle('on', b.dataset.tab === view));
   const nextBtn = viewEl.querySelector('[data-nav="1"]');
   if(nextBtn) nextBtn.disabled = (curMonth >= curMonthKey());
-  applyLang(viewEl);
+  applyLang(document.body);
 }
 
 function monthBarHTML(sub){
