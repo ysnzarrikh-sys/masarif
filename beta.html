@@ -3433,6 +3433,145 @@ function sendToEmail(){
   setTimeout(snapAuto, 1200);
 })();
 
+
+/* ================= مزامنة شخصية + كود الاسترجاع ================= */
+const V_LS = 'masarif.vault.v1';
+let vlt = (function(){ try{ return JSON.parse(localStorage.getItem(V_LS) || '{}') || {}; }catch(e){ return {}; } })();
+let vTimer = null, vMerging = false;
+function vSave(){ try{ localStorage.setItem(V_LS, JSON.stringify(vlt)); }catch(e){} }
+function vOn(){ return !!vlt.token; }
+function vT(ar, fr){ return LANG === 'fr' ? fr : ar; }
+function vPushedSet(){ if (!vlt.pushed || typeof vlt.pushed !== 'object') vlt.pushed = {}; return vlt.pushed; }
+function vMark(id){ vPushedSet()[id] = 1; vSave(); }
+function vInit(){
+  if (vOn()) return Promise.resolve();
+  vlt.token = ssNewToken();
+  vlt.pushed = {};
+  (state.movements || []).forEach(m => { vlt.pushed[m.id] = 1; });
+  vSave();
+  return ssRpc('ms_vault_init', { p_token: vlt.token }).catch(() => null);
+}
+function vPush(all){
+  if (!vOn()) return Promise.resolve();
+  const set = vPushedSet();
+  const list = (state.movements || []).filter(m => all || !set[m.id]).slice(0, 400);
+  if (!list.length) return Promise.resolve();
+  const items = list.map(m => ({
+    uid: m.id, title: (m.note || '').slice(0, 80) || 'حركة', amount: Number(m.amount) || 0,
+    cat: m.cat || 'other', kind: m.type === 'income' ? 'income' : 'expense',
+    spent_on: String(m.date || '').slice(0, 10), note: (m.note || '').slice(0, 200)
+  }));
+  return ssRpc('ms_vault_push', { p_token: vlt.token, p_items: items }).then(r => {
+    if (r && r.ok) list.forEach(m => vMark(m.id));
+    return r;
+  }).catch(() => null);
+}
+function vPushDelete(id){
+  if (!vOn() || !id) return Promise.resolve();
+  return ssRpc('ms_vault_push', { p_token: vlt.token, p_items: [{ uid: id, title: '-', amount: 0, deleted: true, spent_on: new Date().toISOString().slice(0,10) }] }).catch(() => null);
+}
+function vMerge(items){
+  if (!Array.isArray(items)) return 0;
+  let n = 0;
+  const byId = {};
+  (state.movements || []).forEach(m => { byId[m.id] = m; });
+  items.forEach(it => {
+    if (!it || !it.uid) return;
+    const local = byId[it.uid];
+    if (it.deleted) {
+      if (local) { state.movements = state.movements.filter(m => m.id !== it.uid); delete byId[it.uid]; n++; }
+      return;
+    }
+    const upd = it.updated_at ? Date.parse(it.updated_at) : 0;
+    if (!local) {
+      const m = {
+        id: it.uid, date: String(it.spent_on || '').slice(0, 10) || todayStr(),
+        type: it.kind === 'income' ? 'income' : 'expense',
+        cat: catOk(it.kind === 'income' ? 'income' : 'expense', it.cat || 'other'),
+        amount: Math.round(Number(it.amount) * 100) / 100,
+        note: it.note || (it.title && it.title !== '-' ? it.title : ''),
+        createdAt: it.updated_at || new Date().toISOString(), pin: false, billId: null, cur: curCode()
+      };
+      if (!(m.amount > 0)) return;
+      state.movements.push(m); byId[m.id] = m; vMark(m.id); n++;
+    } else if (upd && upd > (Date.parse(local.createdAt) || 0) + 1000) {
+      local.amount = Math.round(Number(it.amount) * 100) / 100;
+      local.note = it.note || local.note;
+      local.date = String(it.spent_on || local.date).slice(0, 10);
+      local.type = it.kind === 'income' ? 'income' : 'expense';
+      local.createdAt = it.updated_at;
+      vMark(local.id); n++;
+    }
+  });
+  return n;
+}
+function vPull(){
+  if (!vOn()) return Promise.resolve(0);
+  return ssRpc('ms_vault_pull', { p_token: vlt.token }).then(r => {
+    if (!r || !r.ok) return 0;
+    vMerging = true;
+    const n = vMerge(r.items);
+    if (n) { save(); if (typeof render === 'function') render(); }
+    vMerging = false;
+    vlt.lastAt = new Date().toISOString(); vSave();
+    return n;
+  }).catch(() => 0);
+}
+function vTouch(){
+  if (!vOn() || vMerging) return;
+  if (vTimer) clearTimeout(vTimer);
+  vTimer = setTimeout(() => { vPush(false); }, 1500);
+}
+function vCopy(){
+  try{ navigator.clipboard.writeText(vlt.token || ''); toast(vT('تنسخ كود الاسترجاع', 'Code copié')); }
+  catch(e){ toast(vlt.token || ''); }
+}
+function vShare(){
+  const msg = vT('كود الاسترجاع ديال مصاريفي: ', 'Code de récupération de Mes dépenses : ') + (vlt.token || '');
+  if (navigator.share) { navigator.share({ text: msg }).catch(() => {}); return; }
+  window.open('https://wa.me/?text=' + encodeURIComponent(msg), '_blank');
+}
+function vAdopt(){
+  const inp = document.getElementById('vCode');
+  const code = String((inp && inp.value) || '').replace(/[^a-zA-Z0-9]/g, '').slice(0, 80);
+  if (code.length < 24) return toast(vT('الكود ماشي صحيح', 'Code invalide'));
+  vlt = { token: code, pushed: {} };
+  (state.movements || []).forEach(m => { vlt.pushed[m.id] = 1; });
+  vSave();
+  vPull().then(n => {
+    if (typeof render === 'function') render();
+    toast(n ? vT('تسترجعت ' + n + ' حركة', n + ' opération(s) récupérée(s)') : vT('الكود تسجل، ما كاين جديد', 'Code enregistré, rien de nouveau'));
+  });
+}
+function vaultCard(){
+  const on = vOn();
+  const code = vlt.token || '';
+  const shown = code ? code.slice(0, 6) + '…' + code.slice(-4) : '';
+  return `<section class="card" id="vaultCard">
+    <h2>${vT('كود الاسترجاع', 'Code de récupération')}</h2>
+    <p class="muted" style="font-size:12.5px">${vT('هاد الكود كيرجع كلشي فتيليفون جديد، بلا حساب و بلا إيميل. احتفظ بيه — هو المفتاح.', 'Ce code restaure tout sur un nouveau téléphone, sans compte ni e-mail. Garde-le : c\'est la clé.')}</p>
+    <div style="margin-top:10px;padding:11px 12px;border:1px dashed var(--line,#ccc);border-radius:12px;font-size:12.5px;word-break:break-all" dir="ltr">${on ? esc(shown) : vT('ما كاينش بعد', 'Pas encore')}</div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">
+      ${on ? `<button class="btn" type="button" onclick="vCopy()">${vT('انسخ الكود', 'Copier le code')}</button>
+      <button class="btn" type="button" onclick="vShare()">${vT('صيفطو لراسك', "Me l'envoyer")}</button>` : `<button class="btn pri" type="button" onclick="vInit().then(()=>{render();toast(vT('تصاوب كود الاسترجاع','Code créé'))})">${vT('صاوب كود الاسترجاع', 'Créer le code')}</button>`}
+    </div>
+    <div class="divider"></div>
+    <label class="field"><small>${vT('عندك كود من تيليفون آخر؟', "Un code d'un autre téléphone ?")}</small><input id="vCode" dir="ltr" placeholder="${vT('الكود', 'code')}…"></label>
+    <button class="btn" type="button" onclick="vAdopt()">${vT('دخّل الكود و رجّع البيانات', 'Entrer le code et restaurer')}</button>
+  </section>`;
+}
+(function vaultHook(){
+  const _s3 = settingsHTML;
+  settingsHTML = function(){ return _s3() + vaultCard(); };
+  const _save3 = save;
+  save = function(){ _save3(); vTouch(); };
+  const _del3 = deleteMovement;
+  deleteMovement = function(){ const id = draft && draft.id; _del3(); if (id) vPushDelete(id); };
+  setTimeout(() => {
+    vInit().then(() => { vPull(); setInterval(() => { if (!document.hidden && vOn()) vPull(); }, 45000); });
+  }, 1600);
+})();
+
 </script>
 </body>
 </html>
