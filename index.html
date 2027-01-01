@@ -799,7 +799,15 @@ function autoSaveHTML(){
 }
 
 /* ============ صندوق الطوارئ ============ */
-function essMap(){ if(!state.ess) state.ess = {}; return state.ess; }
+function essMap(){
+  if(!state.ess || typeof state.ess !== 'object'){
+    const d = {food:true, rent:true, utilities:true, phone:true, transport:true, health:true};
+    const out = {};
+    CATS.expense.forEach(c => { out[c.id] = !!d[c.id]; });
+    state.ess = out;
+  }
+  return state.ess;
+}
 function essentialAvg(){
   const months = [curMonthKey(), addMonth(curMonthKey(), -1), addMonth(curMonthKey(), -2)];
   const vals = [];
