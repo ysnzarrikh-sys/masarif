@@ -338,6 +338,8 @@ const I18N_PAT = [
   [/^Chaque colonne = un jour · max : (.+) د.م$/, m => LANG === 'fr' ? ('Chaque colonne = un jour · max : ' + m[1] + ' DH') : ('كل عمود يبيّن مصروف يوم واحد · أعلى يوم: ' + m[1] + ' د.م')],
   [/^محسوب على (\d+) يوم$/, m => LANG === 'fr' ? ('calculé sur ' + m[1] + ' jours') : ('محسوب على ' + m[1] + ' يوم')],
   [/^(\d+) يوم$/, m => LANG === 'fr' ? (m[1] + ' jours') : (m[1] + ' يوم')],
+  [/^(\S+) (\d+) · dépense$/, m => (tr1(m[1]) || m[1]) + ' ' + m[2] + ' · dépense'],
+  [/^(\S+) (\d+) · revenu$/, m => (tr1(m[1]) || m[1]) + ' ' + m[2] + ' · revenu'],
   [/^حسن$/, () => LANG === 'fr' ? 'Hassan' : 'حسن']
 ];
 function tr1(t){
@@ -359,19 +361,24 @@ function applyLang(root){
     document.documentElement.dir = LANG === 'fr' ? 'ltr' : 'rtl';
   }catch(e){}
   if(typeof document.createTreeWalker !== 'function' || typeof NodeFilter === 'undefined') return;
-  const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, null);
-  let n;
-  while((n = walker.nextNode())){
-    const p = n.parentElement;
-    if(!p || /SCRIPT|STYLE/.test(p.tagName)) continue;
-    const raw = n.nodeValue || '';
-    const t = raw.trim();
-    if(!t) continue;
-    const out = tr1(t);
-    if(out != null && out !== t){
-      const at = raw.indexOf(t);
-      n.nodeValue = raw.slice(0, at) + out + raw.slice(at + t.length);
+  for(let pass = 0; pass < 3; pass++){
+    let changed = false;
+    const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, null);
+    let n;
+    while((n = walker.nextNode())){
+      const p = n.parentElement;
+      if(!p || /SCRIPT|STYLE/.test(p.tagName)) continue;
+      const raw = n.nodeValue || '';
+      const t = raw.trim();
+      if(!t) continue;
+      const out = tr1(t);
+      if(out != null && out !== t){
+        const at = raw.indexOf(t);
+        n.nodeValue = raw.slice(0, at) + out + raw.slice(at + t.length);
+        changed = true;
+      }
     }
+    if(!changed) break;
   }
   /* العملة: كيتبدل الرمز فالنصوص */
   try{
