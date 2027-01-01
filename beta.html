@@ -3273,6 +3273,104 @@ function ssDoJoin(){
   }, 900);
 })();
 
+
+/* ================= نسخ محلية (7) + إرسال النسخة للإيميل ================= */
+const SNAP_LS = 'masarif.snap.v1', SNAP_MAX = 7, APP_VER = '1.1-beta';
+function snapT(ar, fr){ return LANG === 'fr' ? fr : ar; }
+function snapAll(){ try{ const a = JSON.parse(localStorage.getItem(SNAP_LS) || '[]'); return Array.isArray(a) ? a : []; }catch(e){ return []; } }
+function snapWrite(list){ try{ localStorage.setItem(SNAP_LS, JSON.stringify(list.slice(0, SNAP_MAX))); return true; }catch(e){ return false; } }
+function snapTotals(st){
+  const mv = (st && st.movements) || [];
+  const exp = mv.filter(m => m.type !== 'income').reduce((a, m) => a + Number(m.amount || 0), 0);
+  return { count: mv.length, total: Math.round(exp * 100) / 100 };
+}
+function snapMake(reason){
+  const t = snapTotals(state);
+  const list = snapAll();
+  list.unshift({ at: new Date().toISOString(), reason: reason || 'manual', count: t.count, total: t.total, data: JSON.stringify(state) });
+  snapWrite(list);
+  return list[0];
+}
+function snapAuto(){
+  const list = snapAll();
+  const today = new Date().toISOString().slice(0, 10);
+  const lastDay = list[0] ? String(list[0].at).slice(0, 10) : '';
+  const ver = localStorage.getItem('masarif.ver') || '';
+  if (lastDay !== today) { snapMake('daily'); localStorage.setItem('masarif.ver', APP_VER); return; }
+  if (ver !== APP_VER) { snapMake('update'); localStorage.setItem('masarif.ver', APP_VER); }
+}
+function snapRestore(i){
+  const list = snapAll(), s = list[i];
+  if (!s) return;
+  let old;
+  try{ old = JSON.parse(s.data); }catch(e){ return toast(snapT('النسخة مخدومة', 'Copie illisible')); }
+  const cur = snapTotals(state), o = snapTotals(old);
+  const when = String(s.at).slice(0, 16).replace('T', ' ');
+  const msg = snapT(
+    'ترجع للنسخة ديال ' + when + '؟\n\nدابا: ' + cur.count + ' حركة · ' + cur.total + ' د.م\nالنسخة: ' + o.count + ' حركة · ' + o.total + ' د.م\n\nالبيانات اللي كاينة دابا كتتعوّض.',
+    'Restaurer la copie du ' + when + ' ?\n\nMaintenant : ' + cur.count + ' opérations · ' + cur.total + ' DH\nCopie : ' + o.count + ' opérations · ' + o.total + ' DH\n\nLes données actuelles sont remplacées.');
+  if (!confirm(msg)) return;
+  try{
+    const st = normalizeState(old);
+    localStorage.setItem(LS_KEY, JSON.stringify(st));
+    location.reload();
+  }catch(e){ toast(snapT('ما قدرتش نرجع النسخة', 'Restauration impossible')); }
+}
+function snapCard(){
+  const list = snapAll();
+  const rows = list.map((s, i) => {
+    const when = String(s.at).slice(0, 16).replace('T', ' ');
+    const why = s.reason === 'daily' ? snapT('تلقائية', 'auto') : s.reason === 'update' ? snapT('قبل تحديث', 'avant MAJ') : snapT('يدوية', 'manuelle');
+    return `<div class="row" style="display:flex;align-items:center;gap:8px;padding:9px 0;border-bottom:1px solid var(--line)">
+      <div style="flex:1;min-width:0">
+        <b class="num" dir="ltr" style="font-size:12.5px">${esc(when)}</b>
+        <div class="muted" style="font-size:12px">${s.count} ${snapT('حركة', 'op.')} · <span class="num" dir="ltr">${s.total}</span> ${snapT('د.م', 'DH')} · ${why}</div>
+      </div>
+      <button class="btn" type="button" style="font-size:12px;padding:7px 11px" onclick="snapRestore(${i})">${snapT('رجّع', 'Restaurer')}</button>
+    </div>`;
+  }).join('');
+  return `<section class="card" id="snapCard">
+    <h2>${snapT('النسخ المحفوظة', 'Copies enregistrées')} <span class="muted">${list.length} / ${SNAP_MAX}</span></h2>
+    <p class="muted" style="font-size:12.5px">${snapT('نسخة تلقائية كل نهار و قبل كل تحديث. كتبقى فالهاتف — إلا مسحت المتصفح كتمشي معاها.', 'Une copie automatique chaque jour et avant chaque mise à jour. Elle reste sur le téléphone : vider le navigateur les efface.')}</p>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin:8px 0 4px">
+      <button class="btn" type="button" onclick="snapMake('manual');render();toast(snapT('تصاوبت نسخة','Copie créée'))">${snapT('صاوب نسخة دابا', 'Créer une copie')}</button>
+      <button class="btn" type="button" onclick="sendToEmail()">${snapT('صيفط نسخة لإيميلي', 'Envoyer à mon e-mail')}</button>
+    </div>
+    ${rows || '<div class="muted" style="font-size:12.5px">' + snapT('ما كاين حتى نسخة', 'Aucune copie') + '</div>'}
+  </section>`;
+}
+function backupJSON(){
+  try{ return JSON.stringify(state, null, 1); }catch(e){ return '{}'; }
+}
+function sendToEmail(){
+  const name = 'masarif-' + new Date().toISOString().slice(0, 10) + '.json';
+  const txt = backupJSON();
+  try{
+    const file = new File([txt], name, { type: 'application/json' });
+    if (navigator.canShare && navigator.canShare({ files: [file] })) {
+      navigator.share({ files: [file], title: snapT('نسخة مصاريفي', 'Copie Mes dépenses'), text: snapT('نسخة احتياطية ديال مصاريفي', 'Sauvegarde de Mes dépenses') })
+        .catch(() => {});
+      return;
+    }
+  }catch(e){}
+  /* fallback: تنزيل + mailto بلا مرفق */
+  try{
+    const blob = new Blob([txt], { type: 'application/json' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob); a.download = name;
+    document.body.appendChild(a); a.click(); a.remove();
+  }catch(e){}
+  const mail = (state.backup && state.backup.email) || '';
+  const sub = encodeURIComponent(snapT('نسخة مصاريفي ' + new Date().toISOString().slice(0, 10), 'Copie Mes dépenses ' + new Date().toISOString().slice(0, 10)));
+  const body = encodeURIComponent(snapT('هاهو ملف النسخة: نزّلتو فالهاتف، ديرو مرفق فهاد الإيميل.\nالملف: ' + name, 'Voici la copie : elle est téléchargée sur le téléphone, joins-la à cet e-mail.\nFichier : ' + name));
+  window.location.href = 'mailto:' + mail + '?subject=' + sub + '&body=' + body;
+}
+(function snapHook(){
+  const _settingsHTML2 = settingsHTML;
+  settingsHTML = function(){ return _settingsHTML2() + snapCard(); };
+  setTimeout(snapAuto, 1200);
+})();
+
 </script>
 </body>
 </html>
