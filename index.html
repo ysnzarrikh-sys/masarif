@@ -240,7 +240,7 @@
     </div>
     <div class="topbar">
       <span class="pill country">المغرب</span>
-      <button class="pill" data-act="cur-cycle" aria-label="العملة">MAD</button>
+      <button class="pill" data-act="cur-cycle" aria-label="العملة">د.م</button>
       <button class="pill" data-act="lang-toggle" aria-label="اللغة">${LANG === 'fr' ? 'FR' : 'ع'}</button>
     </div>
     <button class="iconbtn" id="btnSettings" aria-label="الإعدادات">
@@ -801,7 +801,7 @@ function renderTop(){
     const bar = document.querySelector('.topbar');
     if(bar){
       bar.innerHTML = '<span class="pill country">' + (LANG === 'fr' ? 'Maroc' : 'المغرب') + '</span>' +
-        '<button class="pill" data-act="cur-cycle" aria-label="العملة">' + curCode() + '</button>' +
+        '<button class="pill" data-act="cur-cycle" aria-label="العملة">' + (LANG === 'fr' ? CUR[curCode()].fr : CUR[curCode()].sym) + '</button>' +
         '<button class="pill" data-act="lang-toggle" aria-label="اللغة">' + (LANG === 'fr' ? 'FR' : 'ع') + '</button>';
     }
   }catch(e){}
