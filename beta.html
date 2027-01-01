@@ -3187,6 +3187,27 @@ function ssLeave(expired){
   toast(expired ? ssT('انتهت الجلسة، عاود دخول المساحة', 'Session expirée, reconnecte-toi') : ssT('خرجت من المساحة المشتركة', 'Tu as quitté l\'espace partagé'));
 }
 
+function ssOpenDelete(){
+  ssModal(`<h2 style="font-size:17px;margin:0 0 6px;color:var(--red)">${ssT('حذف المساحة', 'Supprimer l\'espace')}</h2>
+    <p class="muted" style="font-size:13px">${ssT('هادشي كيمسح المساحة و الأعضاء و كل الحركات و الديون ديالها، بلا رجعة. كتب اسم المساحة و الكود باش تأكد.', 'Cette action supprime l\'espace, ses membres, toutes ses opérations et dettes, sans retour. Saisis le nom de l\'espace et le code pour confirmer.')}</p>
+    ${ssField('ssDelName', ssT('اسم المساحة', 'Nom de l\'espace'), 'text', '')}
+    ${ssField('ssDelPin', ssT('كود PIN (6 أرقام)', 'Code PIN (6 chiffres)'), 'tel', '', 'inputmode="numeric" maxlength="6" pattern="[0-9]*"')}
+    <button class="btn" type="button" style="width:100%;margin-top:12px;color:#fff;background:var(--red)" onclick="ssDoDelete()">${ssT('حذف نهائي', 'Supprimer définitivement')}</button>`);
+}
+function ssDoDelete(){
+  const name = (document.getElementById('ssDelName').value || '').trim();
+  const pin = (document.getElementById('ssDelPin').value || '').trim();
+  if (name !== (ss.spaceName || '')) return toast(ssT('اسم المساحة ما مطابقش', 'Le nom ne correspond pas'));
+  if (!/^[0-9]{6}$/.test(pin)) return toast(ssT('الكود خاصو 6 أرقام', 'Le code doit faire 6 chiffres'));
+  ssRpc('ms_delete_space', { p_token: ss.token, p_pin: pin }).then(r => {
+    if (!r || !r.ok) return toast(r && r.err === 'pin' ? ssT('الكود خاطئ', 'Code incorrect') : ssT('ما قدرتش نمسح المساحة', 'Suppression impossible'));
+    ssClose();
+    ss = {}; ssPushed = null; ssSave();
+    if (typeof render === 'function') render();
+    toast(ssT('تمسحت المساحة', 'Espace supprimé'));
+  }).catch(() => toast(ssT('ما كاينش اتصال', 'Pas de connexion')));
+}
+
 /* --- UI --- */
 function ssCard(){
   const on = ssOn();
@@ -3203,6 +3224,7 @@ function ssCard(){
       <div class="muted" style="font-size:12.5px">${ssT('الأعضاء:', 'Membres :')} ${members.length ? esc(members.join(' · ')) : '—'}</div>
       <div class="muted" style="font-size:12.5px;margin-top:4px">${ssT('كود المساحة:', 'Code de l\'espace :')} <span class="num" dir="ltr" style="font-size:11.5px">${esc(ss.token || '').slice(0, 12)}…</span></div>
       <button class="btn" type="button" style="margin-top:10px;color:var(--red)" onclick="ssLeave()">${ssT('خروج من المساحة', 'Quitter l\'espace')}</button>
+      <button class="btn" type="button" style="margin-top:8px;color:#fff;background:var(--red)" onclick="ssOpenDelete()">${ssT('حذف المساحة نهائياً', 'Supprimer l\'espace')}</button>
     ` : `
       <p class="muted" style="font-size:13px">${ssT('شارك المصاريف مع شخص واحد ولا أكثر، بلا حساب و بلا إيميل. كتصيفط ليه رابط و كود 6 أرقام.', 'Partage tes dépenses avec une ou plusieurs personnes, sans compte ni e-mail. Tu envoies un lien et un code à 6 chiffres.')}</p>
       <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">
