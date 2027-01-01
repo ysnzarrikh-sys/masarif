@@ -3668,6 +3668,53 @@ function ssPullDebts(){
   }, 2200);
 })();
 
+
+/* ================= نسخة احتياطية فالسيرفر (يومية) ================= */
+function vSnapMaybe(){
+  if (!vOn()) return Promise.resolve();
+  const last = vlt.snapAt ? Date.parse(vlt.snapAt) : 0;
+  if (Date.now() - last < 20 * 3600 * 1000) return Promise.resolve();
+  const t = snapTotals(state);
+  if (!t.count) return Promise.resolve();
+  return ssRpc('ms_vault_snap_set', { p_token: vlt.token, p_snap: { at: new Date().toISOString(), count: t.count, total: t.total, data: JSON.stringify(state) } })
+    .then(r => { if (r && r.ok) { vlt.snapAt = new Date().toISOString(); vSave(); } return r; })
+    .catch(() => null);
+}
+function vSnapRestore(){
+  if (!vOn()) return;
+  ssRpc('ms_vault_snap_get', { p_token: vlt.token }).then(r => {
+    const s = r && r.ok ? r.snap : null;
+    if (!s || !s.data) return toast(vT('ما كاين حتى نسخة فالسيرفر', 'Aucune copie sur le serveur'));
+    const cur = snapTotals(state);
+    const when = String(s.at || '').slice(0, 16).replace('T', ' ');
+    const msg = vT('ترجع للنسخة ديال السيرفر (' + when + ')؟\n\nدابا: ' + cur.count + ' حركة · ' + cur.total + ' د.م\nالنسخة: ' + s.count + ' حركة · ' + s.total + ' د.م\n\nالبيانات اللي كاينة دابا كتتعوّض.',
+                    'Restaurer la copie du serveur (' + when + ') ?\n\nMaintenant : ' + cur.count + ' · ' + cur.total + ' DH\nCopie : ' + s.count + ' · ' + s.total + ' DH\n\nLes données actuelles sont remplacées.');
+    if (!confirm(msg)) return;
+    try{
+      const st = normalizeState(JSON.parse(s.data));
+      localStorage.setItem(LS_KEY, JSON.stringify(st));
+      location.reload();
+    }catch(e){ toast(vT('ما قدرتش نرجع النسخة', 'Restauration impossible')); }
+  }).catch(() => toast(vT('ما كاينش اتصال', 'Pas de connexion')));
+}
+function vSnapRow(){
+  if (!vOn()) return '';
+  const when = vlt.snapAt ? String(vlt.snapAt).slice(0, 16).replace('T', ' ') : '';
+  return `<div class="divider"></div>
+    <div class="muted" style="font-size:12.5px">${vT('نسخة السيرفر:', 'Copie serveur :')} ${when ? '<b class="num" dir="ltr">' + esc(when) + '</b>' : vT('ما كاينش بعد', 'pas encore')}</div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px">
+      <button class="btn" type="button" onclick="vSnapMaybe().then(r=>{render();toast(r&&r.ok?vT('تصاوبت نسخة فالسيرفر','Copie serveur créée'):vT('ما تصاوبت والو','Rien créé'))})">${vT('صاوب نسخة فالسيرفر', 'Copier sur le serveur')}</button>
+      <button class="btn" type="button" onclick="vSnapRestore()">${vT('رجّع من السيرفر', 'Restaurer du serveur')}</button>
+    </div>`;
+}
+(function vSnapHook(){
+  const _vc = vaultCard;
+  vaultCard = function(){ return _vc().replace('</section>', vSnapRow() + '</section>'); };
+  const _saveS = save;
+  save = function(){ _saveS(); if (vOn()) setTimeout(vSnapMaybe, 2500); };
+  setTimeout(() => { if (vOn()) vSnapMaybe(); }, 4000);
+})();
+
 </script>
 </body>
 </html>
