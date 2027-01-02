@@ -3125,7 +3125,7 @@ function ssRpc(fn, body){
     body: JSON.stringify(body)
   }).then(r => r.json());
 }
-function ssLink(){ return location.origin + location.pathname + '?ss=' + ss.token; }
+function ssLink(){ return location.origin + location.pathname + '?ss=' + ss.token + (ss.pin ? '&pin=' + encodeURIComponent(ss.pin) : ''); }
 function ssCode(v){
   v = String(v || '').trim();
   const i = v.indexOf('ss=');
@@ -3283,6 +3283,7 @@ function ssCard(){
         <button class="btn" type="button" onclick="ssPullNow().then(n=>toast(n?ssT('تحدّثت '+n+' حركة',''+n+' opération(s) mise(s) à jour'):ssT('كلشي محدّث','Tout est à jour')))">${ssT('حدّث دابا', 'Actualiser')}</button>
       </div>
       <div class="muted" style="font-size:12.5px">${ssT('الأعضاء:', 'Membres :')} ${members.length ? esc(members.join(' · ')) : '—'}</div>
+      ${ss.pin ? `<div class="muted" style="font-size:12.5px;margin-top:4px">${ssT('كود الدخول (PIN):', 'Code d\'entrée (PIN) :')} <b class="num" dir="ltr">${esc(String(ss.pin))}</b></div>` : ''}
       <div class="muted" style="font-size:12.5px;margin-top:4px">${ssT('كود المساحة:', 'Code de l\'espace :')} <span class="num" dir="ltr" style="font-size:11.5px;word-break:break-all">${esc(ss.token || '')}</span></div>
       <button class="btn" type="button" style="margin-top:10px;color:var(--red)" onclick="ssLeave()">${ssT('خروج من المساحة', 'Quitter l\'espace')}</button>
       <button class="btn" type="button" style="margin-top:8px;color:#fff;background:var(--red)" onclick="ssOpenDelete()">${ssT('حذف المساحة نهائياً', 'Supprimer l\'espace')}</button>
@@ -3337,7 +3338,7 @@ function ssDoCreate(){
     if (!r || !r.ok) return toast(ssT('ما قدرتش ننشئ المساحة', 'Impossible de créer l\'espace'));
     return ssRpc('ms_join', { p_token: token, p_pin: pin, p_name: me }).then(j => {
       if (!j || !j.ok) return toast(ssT('تصاوبت المساحة، و لكن الدخول فشل', 'Espace créé, mais la connexion a échoué'));
-      ss = { token: token, session: j.session, spaceName: name, me: me, members: j.space ? [{ name: me, role: 'owner' }] : [], pushed: {}, partner: partner };
+      ss = { token: token, session: j.session, spaceName: name, me: me, members: j.space ? [{ name: me, role: 'owner' }] : [], pushed: {}, partner: partner, pin: pin };
       ssPushed = ss.pushed; ssSave();
       ssClose();
       return ssPushLocal(true).then(() => ssPullNow()).then(() => {
@@ -3367,11 +3368,12 @@ function ssShareLink(pin){
 }
 function ssOpenJoin(){
   const pre = new URLSearchParams(location.search).get('ss') || '';
+  const prePin = new URLSearchParams(location.search).get('pin') || '';
   ssModal(`<h2 style="font-size:17px;margin:0 0 4px">${ssT('الانضمام لمساحة', 'Rejoindre un espace')}</h2>
     <p class="muted" style="font-size:12.5px">${ssT('لصق الرابط ولا الكود اللي صيفط ليك الشريك، و دخل الكود السري.', 'Colle le lien ou le code reçu du partenaire, puis saisis le code secret.')}</p>
     ${ssField('ssJoinCode', ssT('الرابط ولا الكود', 'Lien ou code'), 'text', pre)}
     ${ssField('ssJoinName', ssT('سميتك', 'Ton nom'), 'text', '')}
-    ${ssField('ssJoinPin', ssT('كود PIN (6 أرقام)', 'Code PIN (6 chiffres)'), 'tel', '', 'inputmode="numeric" maxlength="6" pattern="[0-9]*"')}
+    ${ssField('ssJoinPin', ssT('كود PIN (6 أرقام)', 'Code PIN (6 chiffres)'), 'tel', prePin, 'inputmode="numeric" maxlength="6" pattern="[0-9]*"')}
     <button class="btn pri" type="button" style="width:100%;margin-top:14px" onclick="ssDoJoin()">${ssT('دخول', 'Entrer')}</button>`);
 }
 function ssDoJoin(){
@@ -3387,7 +3389,7 @@ function ssDoJoin(){
       if (j && j.err === 'toomany') return toast(ssT('محاولات كثيرة هاد الساعة', 'Trop de tentatives cette heure'));
       return toast(ssT('ما لقيتش المساحة', 'Espace introuvable'));
     }
-    ss = { token: token, session: j.session, spaceName: j.space ? j.space.name : '', me: name, members: [], pushed: {} };
+    ss = { token: token, session: j.session, spaceName: j.space ? j.space.name : '', me: name, members: [], pushed: {}, pin: pin };
     ssPushed = {};
     /* كنصيفطو الحركات اللي عندنا باش الشريك يشوفها، و من بعد كنجيبو اللي عندو */
     ss.pushed = {}; ssSave();
