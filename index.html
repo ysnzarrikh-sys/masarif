@@ -3868,7 +3868,7 @@ function vSnapRow(){
 /* #11: label و الرقم فـstats مفروقين دايماً */
 .stats{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:6px!important;position:relative}
 .stats>div{display:flex!important;flex-direction:column!important;align-items:center!important;gap:2px!important;min-width:0}
-.stats small{display:block!important;white-space:nowrap;max-width:100%;overflow:hidden;text-overflow:ellipsis;margin:0!important}
+.stats small{display:block!important;white-space:normal!important;max-width:100%;overflow:visible!important;text-overflow:clip!important;line-height:1.2;margin:0!important;text-align:center}
 .stats b{display:block!important}
 </style>
 </body>
