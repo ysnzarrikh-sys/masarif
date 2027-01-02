@@ -2891,7 +2891,7 @@ document.addEventListener('click', (e) => {
     else if(a === 'go-budget'){ view = 'budget'; render(); }
     else if(a === 'go-commit'){ view = 'commit'; render(); }
     else if(a === 'export') exportData();
-    else if(a === 'set-cur') setCurrency(act.dataset.cur);
+    else if(a === 'set-cur') setCurrency(act.dataset.cur || act.dataset.val);
     else if(a === 'cur-cycle') cycleCurrency();
     else if(a === 'cats-edit') openCatsSheet();
     else if(a === 'settings'){ view = 'settings'; closeSheet(); render(); window.scrollTo({top:0}); }
