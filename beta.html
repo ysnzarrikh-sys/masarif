@@ -174,6 +174,7 @@
   .btn.primary{background:var(--green);color:#fff}
   .btn.ghost{background:var(--bg);color:var(--ink);font-weight:500}
   .btn.danger{color:var(--red);background:transparent;font-weight:500;padding:12px}
+  #vaultCard .btn:not(.pri):not(.primary),#snapCard .btn:not(.pri):not(.primary),#ssCard .btn:not(.pri):not(.primary){background:var(--bg);border:1px solid var(--line);padding:12px;font-size:14.5px;font-weight:600}
 
   .empty{text-align:center;padding:24px 12px;color:var(--muted);font-size:13.5px}
   .empty b{display:block;color:var(--ink);font-size:15px;margin-bottom:4px;font-weight:600}
@@ -1600,6 +1601,23 @@ function pickSheetHTML(title, ph, rows){
     '<div class="picklist">' + rows.join('') + '</div>' +
     '<div class="empty" id="pickEmpty" style="display:none">' + (LANG === 'fr' ? 'Aucun résultat' : 'لا توجد نتيجة') + '</div>';
 }
+function openInfoSheet(kind){
+  const fr = LANG === 'fr';
+  const help = fr ? `<p class="hint">Enregistre tes revenus et dépenses : chaque opération prend 5 secondes. L'onglet Budget montre où part l'argent, et le disponible reste juste.</p>
+    <p class="hint">Tes données restent sur ce téléphone. Exporte une copie de temps en temps (Données → Copie de sauvegarde), sinon vider le navigateur les efface.</p>
+    <p class="hint">Pour partager avec quelqu'un : Espace partagé → Créer un espace, puis envoie le lien et le code à 6 chiffres.</p>`
+    : `<p class="hint">سجّل الدخل و المصاريف: كل حركة كتاخد 5 ثواني. تبويب «الميزانية» كيبين فين كيمشي المال، و «المتاح للصرف» كيبقى محسوب بوحدو.</p>
+    <p class="hint">البيانات كتبقى فهاد التيليفون. صدّر نسخة من وقت لوقت (البيانات ← نسخة احتياطية)، حيت مسح بيانات المتصفح كيمسحها.</p>
+    <p class="hint">باش تشارك مع شي واحد: المساحة المشتركة ← إنشاء مساحة، و من بعد صيفط ليه الرابط و الكود ديال 6 أرقام.</p>`;
+  const priv = fr ? `<p class="hint">Toutes les opérations sont enregistrées sur ce téléphone, dans le navigateur. Aucun compte, aucun serveur, aucun suivi : l'application ne se connecte jamais à internet pour afficher une police ou une image.</p>
+    <p class="hint">Si tu vides les données du navigateur ou changes de téléphone, elles disparaissent. Exporte une copie régulièrement.</p>
+    <p class="hint">L'espace partagé est le seul point qui utilise le réseau : il envoie les opérations de l'espace à tes partenaires, et rien d'autre.</p>`
+    : `<p class="hint">كل الحركات كتتسجل فهاد الهاتف فقط، فذاكرة المتصفح. ما كاين حتى حساب، حتى سيرفر، حتى تتبع، و التطبيق ما كيديرش اتصال بالإنترنت باش يجيب خط ولا صورة.</p>
+    <p class="hint">إلا مسحت بيانات المتصفح ولا بدلت التيليفون، البيانات كتمشي معاها. لهذا صدّر نسخة من وقت لوقت.</p>
+    <p class="hint">المساحة المشتركة هي البلاصة الوحيدة اللي كتستعمل الشبكة: كتصيفط حركات المساحة للشركاء، و ما كتصيفط والو آخر.</p>`;
+  openSheet(`<div class="handle"></div><h3>${kind === 'help' ? (fr ? 'Aide' : 'مساعدة') : (fr ? 'Confidentialité' : 'سياسة الخصوصية')}</h3>${kind === 'help' ? help : priv}`);
+}
+
 function openCountrySheet(){
   const rows = COUNTRIES.map(c => {
     const on = c.c === countryInfo().c;
@@ -1937,100 +1955,64 @@ function commitHTML(){
 
 function settingsHTML(){
   const c = calc(curMonth);
-  const g = goalInfo();
+  const openDebts = state.debts.filter(d => !d.settled).length;
+  const T = (ar, fr) => LANG === 'fr' ? fr : ar;
+  const row = (act, title, sub, right) => `<div class="linkrow" data-act="${act}"><span>${title}<br><span class="muted">${sub}</span></span><span class="row" style="gap:8px">${right || ''}<span class="chev">‹</span></span></div>`;
+  const grp = (t, sub, body) => `<section class="card" style="margin-top:14px"><h2 style="display:flex;justify-content:space-between;align-items:baseline;gap:8px">${t}<span class="muted" style="font-weight:500">${sub || ''}</span></h2>${body}</section>`;
+  const lastBackup = backupDaysAgo();
   return `
-  <div class="top" style="padding-top:18px"><b style="font-size:19px">الإعدادات</b></div>
-  <section class="card">
-    <h2>أهداف الادخار <span class="muted" style="color:var(--green2)">${goalsList().length} هدف</span></h2>
-    ${goalsList().length ? goalsList().map(gg => { const gi = goalInfo(gg); return `<div class="goal" data-act="goal-edit" data-id="${gg.id}" style="cursor:pointer">
-        ${ringHTML(gi.pct)}
-        <div class="info">
-          <b>${esc(gi.name)}</b>
-          <small><span class="num" dir="ltr">${fmt(gi.saved)} / ${fmt(gi.target)}</span> د.م</small>
-          <small>${gi.left > 0 ? 'باقي <b style="color:var(--ink)" class="num">' + fmt(gi.perMonth) + '</b> د.م ف الشهر' : 'وصلت للهدف ✓'}</small>
-          <small>حتى ${monthName(gi.byMonth)} · ${gi.monthsLeft} شهر</small>
-        </div>
-      </div>`; }).join('')
-      : `<div class="empty" style="padding:14px 0 6px"><b>بلا هدف</b>حدّد مبلغاً وتاريخاً</div>`}
-    <p class="hint" style="margin-top:10px">المعزول كامل: ${fmt(savingsPot(curMonthKey()))} · موزّع على الأهداف: ${fmt(goalAllocated())} · بلا هدف: ${fmt(goalFree())}</p>
-    <button class="btn ghost" style="margin-top:8px" data-act="goal-edit">+ هدف جديد</button>
+  <div class="top" style="padding-top:18px"><b style="font-size:19px">${T('الإعدادات', 'Réglages')}</b><span class="muted" style="font-size:12px">${T('كل شي فبلاصتو', 'Tout à sa place')}</span></div>
+
+  ${grp(T('البيانات', 'Données'), T('النسخ و الاسترجاع', 'Copies et restauration'), `
+    ${row('backup', T('نسخة احتياطية', 'Copie de sauvegarde'), T('ملف فيه كلشي (JSON + CSV) — تصيفطو بالإيميل ولا واتساب', 'Un fichier avec tout (JSON + CSV) — envoi par e-mail ou WhatsApp'), `<span class="muted" style="font-size:12px">${lastBackup === null ? T('ما كاين حتى نسخة', 'Aucune copie') : T('آخر نسخة من ' + lastBackup + ' يوم', 'Dernière copie il y a ' + lastBackup + ' j')}</span>`)}
+    ${row('import', T('استيراد نسخة', 'Importer une copie'), T('كيعوّض البيانات اللي كاينة دابا', 'Remplace les données actuelles'))}
+    <!--VAULT-->
+    <!--SNAPS-->
+  `)}
+
+  <!--SS-->
+
+  ${grp(T('الديون والسلف', 'Dettes et prêts'), T('شحال عندك و شحال عليك', 'Ce qu’on te doit et ce que tu dois'), `
+    ${row('debts', T('الديون و السلف', 'Dettes et prêts'), T('سجّل شحال عند الناس عندك و شحال عليك، مع الدفعات', 'Note ce qu’on te doit et ce que tu dois, avec les paiements'), `<span class="muted" style="font-size:12px">${openDebts} ${T('مفتوح', 'ouvertes')}</span>`)}
+  `)}
+
+  ${grp(T('التخطيط', 'Planification'), T('الأهداف و الحدود', 'Objectifs et limites'), `
+    ${row('goal-edit', T('أهداف الادخار', 'Objectifs d’épargne'), T('هدف بمبلغ و تاريخ، و التطبيق كيحسب شحال تعزل فالشهر', 'Un objectif avec montant et date ; l’app calcule le montant mensuel'), `<span class="muted" style="font-size:12px">${goalsList().length} ${T('هدف', 'objectif(s)')}</span>`)}
+    ${row('savings', T('الادخار الشهري', 'Épargne mensuelle'), T('شحال كتعزل هاد الشهر — كيتحسب من المتاح للصرف', 'Combien tu mets de côté ce mois — déduit du disponible'), `<b class="num" style="font-size:13px">${fmt(c.savings)} ${T('د.م', 'DH')}</b>`)}
+    ${row('weekcap', T('السقف الأسبوعي', 'Plafond hebdomadaire'), T('حد للمصاريف اليومية فالأسبوع — صفر يعني بلا سقف', 'Limite des dépenses quotidiennes par semaine — zéro = sans limite'), `<span class="muted" style="font-size:12px">${Number(state.weekCap) > 0 ? fmt(state.weekCap) + ' ' + T('د.م', 'DH') : T('بلا سقف', 'Sans plafond')}</span>`)}
+    ${row('cats-edit', T('الأصناف', 'Catégories'), T('زيد ولا بدل صنف مصروف ولا مدخول', 'Ajoute ou modifie une catégorie de dépense ou de revenu'), `<span class="muted" style="font-size:12px">${catsOf('expense').length} / ${catsOf('income').length}</span>`)}
+    ${row('shop', T('لائحة المشتريات', 'Liste d’achats'), T('قائمة قبل ما تشري، و شحال غادي تصرف تقريباً', 'Une liste avant d’acheter, et le total approximatif'), `<span class="muted" style="font-size:12px">${shopPending().length ? shopPending().length + ' ' + T('باقي', 'restant(s)') : T('خاوية', 'Vide')}</span>`)}
     <div class="divider"></div>
-    <div class="linkrow" data-act="savings" style="border-top:0">
-      <span>الادخار الشهري · ${monthName(curMonth)}<br><span class="muted">كيتحسب من المتاح للصرف</span></span>
-      <span class="row" style="gap:8px"><b class="num">${fmt(c.savings)} د.م</b><span class="chev">‹</span></span>
+    <div class="row" style="justify-content:space-between;align-items:center;padding:2px 0">
+      <span>${T('رقم الاستقلال المالي', 'Nombre d’indépendance')}<br><span class="muted">${T('مصاريفك السنوية × 25 — مرجع، ماشي وعد', 'Dépenses annuelles × 25 — un repère, pas une promesse')}</span></span>
+      <b class="num" style="font-size:16px">${masked() ? '••••' : fmt(fiNumber())} ${T('د.م', 'DH')}</b>
     </div>
-  </section>
-  <section class="card">
-    <h2>الأصناف <span class="muted" data-act="cats-edit" style="color:var(--green2)">تعديل ›</span></h2>
-    <div class="linkrow" data-act="cats-edit" style="border-top:0">
-      <span>زيد ولا بدل صنف<br><span class="muted">${catsOf('expense').length} صنف مصروف · ${catsOf('income').length} صنف مدخول</span></span><span class="chev">‹</span>
+  `)}
+
+  ${grp(T('العرض', 'Affichage'), T('اللغة و العملة', 'Langue et devise'), `
+    <div class="linkrow" style="border-top:0"><span>${T('اللغة', 'Langue')}<br><span class="muted">${T('كتتبدل الواجهة كاملة دغيا', 'Toute l’interface change immédiatement')}</span></span>
+      <span class="row" style="gap:8px">
+        <button class="btn ${LANG === 'ar' ? 'primary' : 'ghost'}" style="padding:6px 10px;font-size:12px" data-act="lang-ar">العربية</button>
+        <button class="btn ${LANG === 'fr' ? 'primary' : 'ghost'}" style="padding:6px 10px;font-size:12px" data-act="lang-fr">Français</button>
+      </span>
     </div>
-  </section>
-  <section class="card">
-    <h2>نسخة احتياطية <span class="muted">${backupDaysAgo() === null ? 'ما كاين حتى نسخة' : 'آخر نسخة من ' + backupDaysAgo() + ' يوم'}</span></h2>
-    <div class="linkrow" data-act="backup" style="border-top:0">
-      <span>نسخة احتياطية (إيميل / ملف)<br><span class="muted">JSON + CSV · تصيفطها للايميل ولا واتساب</span></span><span class="chev">‹</span>
+    ${row('country-sheet', T('البلد', 'Pays'), T('كيضبط العملة و تنسيق الأرقام ديال بلدك', 'Règle la devise et le format des nombres de ton pays'), `<span class="muted" style="font-size:12px">${esc(LANG === 'fr' ? countryInfo().fr : countryInfo().ar)}</span>`)}
+    <div class="linkrow"><span>${T('العملة', 'Devise')}<br><span class="muted">${T('كل حركة كتبقى بعملتها — التبديل ما كيحوّلش الأرقام القديمة', 'Chaque opération garde sa devise — rien n’est converti')}</span></span>
+      <span class="row" style="gap:6px;flex-wrap:wrap;justify-content:flex-end">
+        ${['MAD','EUR','USD','GBP'].map(k => `<button class="btn ${curCode() === k ? 'primary' : 'ghost'}" style="padding:6px 9px;font-size:12px" data-act="set-cur" data-cur="${k}">${k}</button>`).join('')}
+        <button class="btn ghost" style="padding:6px 9px;font-size:12px" data-act="cur-sheet">…</button>
+      </span>
     </div>
-    <div class="linkrow" data-act="import">
-      <span>استيراد نسخة<br><span class="muted">كيعوض البيانات اللي كاينة دابا</span></span><span class="chev">↑</span>
-    </div>
-  </section>
-  <section class="card">
-    <h2>الديون و السلف</h2>
-    <div class="linkrow" data-act="debts" style="border-top:0">
-      <span>عند الناس عندك و اللي عليك<br><span class="muted">${state.debts.filter(d => !d.settled).length} دين مفتوح</span></span><span class="chev">‹</span>
-    </div>
-  </section>
-  <section class="card">
-    <h2>لائحة المشتريات <span class="muted">${shopPending().length ? shopPending().length + ' باقي' : 'خاوية'}</span></h2>
-    <div class="linkrow" data-act="shop" style="border-top:0">
-      <span>زيد عناصر و شوف شحال غادي تصرف<br><span class="muted">${shopTotal() > 0 ? 'تقريباً ' + fmt(shopTotal()) + ' د.م' : 'بلا لائحة'}</span></span><span class="chev">‹</span>
-    </div>
-  </section>
-  <section class="card">
-    <h2>الخصوصية</h2>
-    <div class="linkrow" data-act="toggle-hide-all" style="border-top:0">
-      <span>إخفاء المبالغ كلها<br><span class="muted">للي كتوري التليفون لناس</span></span>
-      <span class="row" style="gap:8px"><b>${uiState().hideAll ? '✓' : '—'}</b></span>
-    </div>
-  </section>
-  <section class="card">
-    <h2>رقم الاستقلال المالي <span class="muted">×25</span></h2>
-    <div class="big num" style="font-size:24px">${masked() ? '••••' : fmt(fiNumber())}<i>${masked() ? '' : 'د.م'}</i></div>
-    <div class="sub num">مصاريفك السنوية ${masked() ? '••••' : fmt(Math.round(annualExpenses()))} × 25</div>
-    <p class="hint" style="margin-top:8px">محسوب على متوسط آخر 3 أشهر. ليس وعداً، بل رقم مرجعي.</p>
-  </section>
-  <section class="card">
-    <h2>السقف الأسبوعي</h2>
-    <div class="linkrow" data-act="weekcap" style="border-top:0">
-      <span>سقف مصاريف الأسبوع<br><span class="muted">${Number(state.weekCap) > 0 ? fmt(state.weekCap) + ' د.م' : 'بلا سقف'}</span></span><span class="chev">‹</span>
-    </div>
-  </section>
-  <section class="card">
-    <h2>العملة</h2>
-    <div class="row" style="gap:6px;flex-wrap:wrap;padding-top:8px">
-      ${Object.keys(CUR).map(c => `<button class="btn ${curCode() === c ? 'primary' : 'ghost'}" style="padding:7px 10px;font-size:12px" data-act="set-cur" data-cur="${c}">${c}</button>`).join('')}
-    </div>
-    <p class="hint" style="margin-top:8px">تغيير العملة لا يحوّل الأرقام القديمة: كل حركة تحتفظ بعملتها، والمجاميع تُحسب لكل عملة وحدها.</p>
-  </section>
-  <section class="card">
-    <h2>اللغة</h2>
-    <div class="row" style="gap:8px;padding-top:8px">
-      <button class="btn ${LANG === 'ar' ? 'primary' : 'ghost'}" style="flex:1" data-act="lang-ar">العربية</button>
-      <button class="btn ${LANG === 'fr' ? 'primary' : 'ghost'}" style="flex:1" data-act="lang-fr">Français</button>
-    </div>
-  </section>
-  <section class="card">
-    <h2>الخصوصية</h2>
-    <p class="hint" style="margin-top:8px">
-      كل الحركات كتتسجل ف هاد الهاتف فقط، ف ذاكرة المتصفح. ما كاين حتى حساب، حتى سيرفر، حتى تتبع، و التطبيق ما كيديرش أي اتصال بالإنترنت، حتى باش يجيب خط ولا صورة.
-      <br>إلا مسحت بيانات المتصفح ولا بدلت الهاتف، البيانات كتمشي معاها. لهذا صدّر نسخة من وقت لوقت.
-    </p>
-  </section>
-  <section class="card">
-    <div class="linkrow" data-act="wipe" style="border-top:0"><span style="color:var(--red)">حذف كل البيانات من هاد الهاتف</span></div>
-  </section>
-  <div class="muted" style="text-align:center;font-size:11.5px;padding:18px 0">مصاريف · النسخة 1.0</div>`;
+    ${row('toggle-hide-all', T('إخفاء المبالغ', 'Masquer les montants'), T('للي كتوري التليفون لناس — كيغطي كل الأرقام', 'Pour montrer le téléphone — masque tous les montants'), `<b>${uiState().hideAll ? '✓' : '—'}</b>`)}
+  `)}
+
+  ${grp(T('حول', 'À propos'), T('مصاريف · النسخة 1.0', 'Masarif · version 1.0'), `
+    ${row('help-sheet', T('مساعدة', 'Aide'), T('شنو كيدير التطبيق، و كيفاش تحافظ على بياناتك', 'Ce que fait l’app et comment garder tes données'))}
+    ${row('privacy-sheet', T('سياسة الخصوصية', 'Confidentialité'), T('البيانات فالهاتف فقط، بلا حساب و بلا تتبع', 'Données sur le téléphone uniquement, sans compte ni suivi'))}
+    <div class="divider"></div>
+    <div class="linkrow" data-act="wipe"><span style="color:var(--red)">${T('حذف كل البيانات من هاد الهاتف', 'Effacer toutes les données du téléphone')}<span class="muted" style="display:block;color:var(--muted)">${T('ما كاينش رجوع — صدّر نسخة قبل', 'Sans retour — exporte une copie avant')}</span></span><span class="chev" style="color:var(--red)">‹</span></div>
+  `)}
+  <div class="muted" style="text-align:center;font-size:11.5px;padding:18px 0">${T('مصاريف · النسخة 1.0', 'Masarif · version 1.0')}</div>`;
 }
 
 /* ============ الألواح ============ */
@@ -2978,6 +2960,8 @@ document.addEventListener('click', (e) => {
     else if(a === 'country-sheet') openCountrySheet();
     else if(a === 'cur-sheet') openCurrencySheet();
     else if(a === 'lang-sheet') openLangSheet();
+    else if(a === 'help-sheet') openInfoSheet('help');
+    else if(a === 'privacy-sheet') openInfoSheet('privacy');
     else if(a === 'set-country') setCountry(act.dataset.val);
     else if(a === 'set-lang') setLang(act.dataset.val === 'fr' ? 'fr' : 'ar');
     else if(a === 'lang-toggle') setLang(LANG === 'fr' ? 'ar' : 'fr');
@@ -3359,7 +3343,7 @@ function ssDoJoin(){
 /* --- hooks --- */
 (function ssHook(){
   const _settingsHTML = settingsHTML;
-  settingsHTML = function(){ return _settingsHTML() + ssCard(); };
+  settingsHTML = function(){ return _settingsHTML().replace('<!--SS-->', ssCard()); };
   const _save = save;
   save = function(){ _save(); ssTouch(); };
   const _deleteMovement = deleteMovement;
@@ -3471,7 +3455,7 @@ function sendToEmail(){
 }
 (function snapHook(){
   const _settingsHTML2 = settingsHTML;
-  settingsHTML = function(){ return _settingsHTML2() + snapCard(); };
+  settingsHTML = function(){ return _settingsHTML2().replace('<!--SNAPS-->', snapCard()); };
   setTimeout(snapAuto, 1200);
 })();
 
@@ -3565,7 +3549,7 @@ function vTouch(){
   vTimer = setTimeout(() => { vPush(false); }, 1500);
 }
 function vCopy(){
-  try{ navigator.clipboard.writeText(vlt.token || ''); toast(vT('تنسخ كود الاسترجاع', 'Code copié')); }
+  try{ navigator.clipboard.writeText(vlt.token || '').catch(()=>{}); toast(vT('تنسخ كود الاسترجاع', 'Code copié')); }
   catch(e){ toast(vlt.token || ''); }
 }
 function vShare(){
@@ -3604,7 +3588,7 @@ function vaultCard(){
 }
 (function vaultHook(){
   const _s3 = settingsHTML;
-  settingsHTML = function(){ return _s3() + vaultCard(); };
+  settingsHTML = function(){ return _s3().replace('<!--VAULT-->', vaultCard()); };
   const _save3 = save;
   save = function(){ _save3(); vTouch(); };
   const _del3 = deleteMovement;
