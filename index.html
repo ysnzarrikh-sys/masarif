@@ -3686,7 +3686,7 @@ function vaultCard(){
   const shown = code ? code.slice(0, 6) + '…' + code.slice(-4) : '';
   return `<section class="card" id="vaultCard">
     <h2>${vT('كود الاسترجاع', 'Code de récupération')}</h2>
-    <p class="muted" style="font-size:12.5px">${vT('المزامنة اختيارية: بلا هاد الكود ما كيصيفط والو للسيرفر. إلا شغّلتي، الحركات كترجع فتيليفون جديد. احتفظ بيه.', 'Ce code restaure tout sur un nouveau téléphone, sans compte ni e-mail. Garde-le : c\'est la clé.')}</p>
+    <p class="muted" style="font-size:12.5px">${vT('المزامنة اختيارية: بلا هاد الكود ما كيصيفط والو للسيرفر. إلا شغّلتي، الحركات كترجع فتيليفون جديد. احتفظ بيه.', 'Synchro facultative : sans ce code, rien n\'est envoyé au serveur. Si tu l\'actives, tes opérations reviennent sur un nouveau téléphone. Garde-le.')}</p>
     <div style="margin-top:10px;padding:11px 12px;border:1px dashed var(--line,#ccc);border-radius:12px;font-size:12.5px;word-break:break-all" dir="ltr">${on ? esc(shown) : vT('ما كاينش بعد', 'Pas encore')}</div>
     <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">
       ${on ? `<button class="btn" type="button" onclick="vCopy()">${vT('انسخ الكود', 'Copier le code')}</button>
