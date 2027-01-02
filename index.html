@@ -3490,16 +3490,23 @@ function snapRestore(i){
   try{
     const st = normalizeState(old);
     localStorage.setItem(LS_KEY, JSON.stringify(st));
-    /* الاسترجاع كيعوّض: نمسحو من السيرفر كل حركة ما بقاتش فالنسخة، و نرفعو النسخة كاملة */
+    /* D1b: نفس معالجة استرجاع السيرفر — tombstone لكل حركة ماشي فالنسخة + keepIds باش الـpull ما يرجعهاش */
+    let done = Promise.resolve();
     try{
+      const snapIds = (st.movements || []).map(m => m.id);
+      const keep = new Set(snapIds);
+      const extra = (state.movements || []).filter(m => !keep.has(m.id));
       if (typeof vOn === 'function' && vOn()) {
-        const keep = new Set((st.movements || []).map(m => m.id));
-        const gone = Object.keys(vlt.pushed || {}).filter(id => !keep.has(id));
-        const p1 = gone.length ? ssRpc('ms_vault_push', { p_token: vlt.token, p_items: gone.map(id => ({ uid: id, title: '-', amount: 0, deleted: true, spent_on: new Date().toISOString().slice(0,10) })) }) : Promise.resolve();
-        p1.then(() => { vlt.pushed = {}; vSave(); return vPush(true); }).catch(() => null);
+        vlt.keepIds = snapIds;
+        vSave();
+        const day = new Date().toISOString().slice(0, 10);
+        done = extra.length
+          ? ssRpc('ms_vault_push', { p_token: vlt.token, p_items: extra.map(m => ({ uid: m.id, title: '-', amount: 0, deleted: true, spent_on: day })) }).catch(() => null)
+          : Promise.resolve(null);
+        done = done.then(() => { vlt.pushed = {}; vSave(); return vPush(true); }).catch(() => null);
       }
     }catch(e){}
-    setTimeout(() => location.reload(), 600);
+    done.then(() => { setTimeout(() => location.reload(), 400); });
   }catch(e){ toast(snapT('ما قدرتش نرجع النسخة', 'Restauration impossible')); }
 }
 function snapCard(){
