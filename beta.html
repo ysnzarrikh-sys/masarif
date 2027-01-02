@@ -3646,6 +3646,7 @@ function vAdopt(){
   vlt = { token: code, pushed: {} };
   (state.movements || []).forEach(m => { vlt.pushed[m.id] = 1; });
   vSave();
+  let snapAt = null, snapApplied = false;
   vPull().then(n => {
     /* من بعد الحركات: نرجعو تاهوما الميزانية و الديون و الأهداف و الأصول من النسخة الكاملة فالسيرفر */
     return ssRpc('ms_vault_snap_get', { p_token: vlt.token }).then(r => {
@@ -3655,14 +3656,21 @@ function vAdopt(){
           const st = normalizeState(JSON.parse(sn.data));
           ['budgets','savings','commitments','debts','goals','goal','assets','weekCap','shop','ess','zeroIncomeMonths','save','lastCat','country','currency','ui']
             .forEach(k => { if (st[k] !== undefined && st[k] !== null) state[k] = st[k]; });
-          save();
+          save(); snapApplied = true; snapAt = sn.at || null;
         } catch(e) {}
       }
       return n;
     }).catch(() => n);
   }).then(n => {
     if (typeof render === 'function') render();
-    toast(n ? vT('تسترجعت ' + n + ' حركة + الميزانية و الديون و الأهداف', n + ' opération(s) + budget, dettes et objectifs récupérés') : vT('الكود تسجل، رجعت البيانات الكاملة', 'Code enregistré, données complètes restaurées'));
+    const when = snapAt ? String(snapAt).slice(0, 16).replace('T', ' ') : '';
+    if (snapApplied) {
+      toast(vT('تسترجعت ' + n + ' حركة + الميزانية و الديون و الأهداف من نسخة ' + when,
+               n + ' opération(s) + budget, dettes et objectifs depuis la copie du ' + when));
+    } else {
+      toast(vT('تسترجعت ' + n + ' حركة فقط — ما كاينش نسخة كاملة فالسيرفر، الميزانية و الديون و الأهداف ما ترجعوش.',
+               n + ' opération(s) seulement — aucune copie complète sur le serveur : budget, dettes et objectifs non restaurés.'));
+    }
   });
 }
 function vaultCard(){
