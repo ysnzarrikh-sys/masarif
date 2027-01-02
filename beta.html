@@ -3623,8 +3623,11 @@ function vMerge(items){
   let n = 0;
   const byId = {};
   (state.movements || []).forEach(m => { byId[m.id] = m; });
+  const keep = (vlt && Array.isArray(vlt.keepIds)) ? new Set(vlt.keepIds) : null;
   items.forEach(it => {
     if (!it || !it.uid) return;
+    /* D1: بعد الاسترجاع ما كندمجوش حتى حركة برا النسخة */
+    if (keep && !it.deleted && !keep.has(it.uid)) return;
     const local = byId[it.uid];
     if (it.deleted) {
       if (local) { state.movements = state.movements.filter(m => m.id !== it.uid); delete byId[it.uid]; n++; }
@@ -3668,7 +3671,9 @@ function vPull(){
     const n = vMerge(r.items);
     if (n) { save(); if (typeof render === 'function') render(); }
     vMerging = false;
-    vlt.lastAt = new Date().toISOString(); vSave();
+    vlt.lastAt = new Date().toISOString();
+    if (vlt.keepIds) delete vlt.keepIds;
+    vSave();
     return n;
   }).catch(() => 0);
 }
@@ -3875,13 +3880,25 @@ function vSnapRestore(){
     const cur = snapTotals(state);
     const when = String(s.at || '').slice(0, 16).replace('T', ' ');
     const msg = vT('ترجع للنسخة ديال السيرفر (' + when + ')؟\n\nدابا: ' + cur.count + ' حركة · ' + cur.total + ' د.م\nالنسخة: ' + s.count + ' حركة · ' + s.total + ' د.م\n\nالبيانات اللي كاينة دابا كتتعوّض.',
-                    'Restaurer la copie du serveur (' + when + ') ?\n\nMaintenant : ' + cur.count + ' · ' + cur.total + ' ' + curSym() + (cur.others ? ' (+' + cur.others + ' en autre devise)' : '') + '\nCopie : ' + s.count + ' · ' + s.total + ' DH\n\nLes données actuelles sont remplacées.');
+                    'Restaurer la copie du serveur (' + when + ') ?\n\nMaintenant : ' + cur.count + ' · ' + cur.total + ' ' + curSym() + (cur.others ? ' (+' + cur.others + ' en autre devise)' : '') + '\nCopie : ' + s.count + ' · ' + s.total + ' ' + curSym() + '\n\nLes données actuelles sont remplacées.');
     if (!confirm(msg)) return;
-    try{
-      const st = normalizeState(JSON.parse(s.data));
+    let st;
+    try{ st = normalizeState(JSON.parse(s.data)); }
+    catch(e){ return toast(vT('ما قدرتش نرجع النسخة', 'Restauration impossible')); }
+    /* D1: كل حركة ماشي فالنسخة كتمسح من السيرفر (tombstone) و ما كترجعش من الـpull */
+    const snapIds = (st.movements || []).map(m => m.id);
+    const keep = new Set(snapIds);
+    const extra = (state.movements || []).filter(m => !keep.has(m.id));
+    vlt.keepIds = snapIds;
+    vSave();
+    const day = new Date().toISOString().slice(0, 10);
+    const tomb = extra.length
+      ? ssRpc('ms_vault_push', { p_token: vlt.token, p_items: extra.map(m => ({ uid: m.id, title: '-', amount: 0, deleted: true, spent_on: day })) }).catch(() => null)
+      : Promise.resolve(null);
+    tomb.then(() => {
       localStorage.setItem(LS_KEY, JSON.stringify(st));
       location.reload();
-    }catch(e){ toast(vT('ما قدرتش نرجع النسخة', 'Restauration impossible')); }
+    });
   }).catch(() => toast(vT('ما كاينش اتصال', 'Pas de connexion')));
 }
 function vSnapRow(){
