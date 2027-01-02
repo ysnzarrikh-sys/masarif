@@ -3431,7 +3431,7 @@ function snapCard(){
   const list = snapAll();
   const rows = list.map((s, i) => {
     const dt = new Date(s.at);
-    const when = dt.getDate() + ' ' + monthName(String(s.at).slice(0, 7)) + ' ' + dt.getFullYear() + ' · ' + String(s.at).slice(11, 16);
+    const when = dt.getDate() + ' ' + trMonth(monthName(String(s.at).slice(0, 7))) + ' · ' + String(s.at).slice(11, 16);
     const why = s.reason === 'daily' ? snapT('تلقائية', 'auto') : s.reason === 'update' ? snapT('قبل تحديث', 'avant MAJ') : snapT('يدوية', 'manuelle');
     return `<div style="display:flex;flex-direction:column;gap:6px;padding:10px 0;border-bottom:1px solid var(--line);min-width:0">
       <b class="num" style="font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(when)}</b>
