@@ -3565,7 +3565,7 @@ function shopCardHTML(){
   return `<section class="card">
     <h2>${vT('لائحة المشتريات','Liste de courses')} <span class="muted" data-act="shop" style="color:var(--green2)">${p.length ? vT('تعديل ›','Modifier ›') : vT('عرض ›','Voir ›')}</span></h2>
     <div class="linkrow" data-act="shop" style="border-top:0">
-      <span>${p.length ? p.length + vT(' عنصر باقي',' restant(s)') : vT('كلشي تشرا ✓','Tout est acheté ✓')}<br><span class="muted">${p.length && t > 0 ? vT('تقريباً ','environ ') + fmt(t) + ' ' + curSym() : vT('دوس باش تزيد عناصر','Touche pour ajouter')}</span></span>
+      <span>${p.length ? p.length + (LANG === 'es' ? (p.length === 1 ? ' restante' : ' restantes') : LANG === 'en' ? (p.length === 1 ? ' left' : ' left') : vT(' عنصر باقي',' restant(s)')) : vT('كلشي تشرا ✓','Tout est acheté ✓')}<br><span class="muted">${p.length && t > 0 ? vT('تقريباً ','environ ','about ','aprox. ') + fmt(t) + ' ' + curSym() : vT('دوس باش تزيد عناصر','Touche pour ajouter')}</span></span>
       <span class="chev">‹</span>
     </div>
   </section>`;
@@ -3583,7 +3583,7 @@ function openShopSheet(){ LAST_SHEET_OPENER = function(){ try{ openShopSheet(); 
   openSheet(`
     <div class="handle"></div>
     <h3>${vT('لائحة المشتريات','Liste de courses')}</h3>
-    <p class="hint" style="margin-bottom:10px">${pend.length ? pend.length + vT(' عنصر باقي',' restant(s)') + (shopTotal() > 0 ? vT(' · تقريباً ',' · environ ') + fmt(shopTotal()) + ' ' + curSym() : '') : vT('كلشي تشرا ✓','Tout est acheté ✓')}</p>
+    <p class="hint" style="margin-bottom:10px">${pend.length ? pend.length + (LANG === 'es' ? (pend.length === 1 ? ' restante' : ' restantes') : LANG === 'en' ? ' left' : vT(' عنصر باقي',' restant(s)')) + (shopTotal() > 0 ? vT(' · تقريباً ',' · environ ',' · about ',' · aprox. ') + fmt(shopTotal()) + ' ' + curSym() : '') : vT('كلشي تشرا ✓','Tout est acheté ✓')}</p>
     <label class="field" style="margin:0 0 8px"><small>عنصر جديد</small><input id="shopName" maxlength="40" placeholder="${vT('مثلا: خبز، حليب','Ex. : pain, lait','e.g. bread, milk','Ej.: pan, leche')}"></label>
     <div class="row" style="gap:8px;align-items:flex-end">
       <label class="field" style="flex:0 0 96px;margin:0"><small>${vT('الثمن','Prix','Price','Precio')}</small><input id="shopPrice" inputmode="decimal" placeholder="0" style="width:100%;min-width:0"></label>
