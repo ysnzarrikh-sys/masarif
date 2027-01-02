@@ -3488,7 +3488,7 @@ function snapCard(){
 function backupJSON(){
   try{ return JSON.stringify(state, null, 1); }catch(e){ return '{}'; }
 }
-function downloadBackup(txt, name){
+function downloadBackupFile(txt, name){
   try{
     const blob = new Blob([txt], { type: 'application/json' });
     const url = URL.createObjectURL(blob);
@@ -3516,7 +3516,7 @@ async function sendToEmail(){
     }
   }catch(e){}
   if (shared) { toast(snapT('تصيفطت النسخة', 'Copie partagée')); return; }
-  const ok = downloadBackup(txt, name);
+  const ok = downloadBackupFile(txt, name);
   toast(ok
     ? snapT('تحمّل الملف. صيفطو من الإيميل ولا واتساب.', 'Fichier téléchargé. Envoie-le par e-mail ou WhatsApp.')
     : snapT('ما قدرتش نحمل الملف. عاود جرّب ولا استعمل «نزّل النسخة».', 'Téléchargement impossible. Réessaie ou utilise « Télécharger ».'));
