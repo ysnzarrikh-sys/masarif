@@ -544,6 +544,21 @@ Object.assign(I18N, {
 });
 /* ===== EN: ترجمة إنجليزية لكل نص فرنسي فالتطبيق (501 مدخل) ===== */
 const EN = {
+'dépense': 'expense',
+'revenu': 'income',
+'opération': 'operation',
+'engagements': 'engagements',
+'engagement': 'engagement',
+'Nouvel article': 'New item',
+'Rappel de courses': 'Shopping reminder',
+'Liste vide': 'Empty list',
+'Ajoute ce qu\'il faut acheter': 'Add what you need to buy',
+'Prix': 'Price',
+'Ajouter': 'Add',
+'La liste est vide': 'The list is empty',
+'Article ajouté': 'Item added',
+'Retiré de la liste': 'Removed from the list',
+'Total approximatif': 'Rough total',
 'Plafond (DH)': 'Cap (DH)',
 'Plafond': 'Cap',
 "Un code d'un autre téléphone ?": 'A code from another phone?',
@@ -1068,11 +1083,25 @@ const EN = {
 '− Épargne mise de côté': '− Savings set aside'
 };
 const EN_PAT = [
+  [/أكثر بـ/g, () => 'more'],
+  [/أقل بـ/g, () => 'less'],
+  [/^(.*) · (\d+)% des dépenses$/, m => enOf(m[1]) + ' · ' + m[2] + '% of spending'],
+  [/^(.*) · (\d+)% of spending$/, m => enOf(m[1]) + ' · ' + m[2] + '% of spending'],
+  [/^vs (.+)$/, m => 'vs ' + enOf(m[1])],
+  [/^Réparti (\d+) DH$/, m => 'Allocated ' + m[1] + ' DH'],
+  [/^Réparti (.+)$/, m => 'Allocated ' + m[1]],
+  [/^Spent (\S+) د\.م de plus$/, m => 'Spent ' + m[1] + ' DH more'],
+  [/^Owed to you (.+) · tu dois (.+)$/, m => 'Owed to you ' + m[1] + ' · you owe ' + m[2]],
+  [/^(.+) · (.+)$/, m => enOf(m[1]) + ' · ' + enOf(m[2])],
   [/^(.+) · (janvier|février|mars|avril|mai|juin|juillet|août|septembre|octobre|novembre|décembre) (\d{4})$/, m => enOf(m[1]) + ' · ' + (EN[m[2]] || m[2]) + ' ' + m[3]],
   [/^(.+) · (lundi|mardi|mercredi|jeudi|vendredi|samedi|dimanche)$/, m => enOf(m[1]) + ' · ' + (EN[m[2]] || m[2])],
   [/^(janvier|février|mars|avril|mai|juin|juillet|août|septembre|octobre|novembre|décembre) (\d{4})$/, m => (EN[m[1]] || m[1]) + ' ' + m[2]],
   [/^(Nécessaire|Utile|Habitude) (\d+)%$/, m => (EN[m[1]] || m[1]) + ' ' + m[2] + '%'],
-  [/^Dépensé (.+)$/, m => 'Spent ' + m[1]],
+  [/^Dépensé (.+) de plus$/, m => 'Spent ' + m[1].replace(/\s*د\.م\s*/, ' DH ') + ' more'],
+  [/^Dépensé (.+) de moins$/, m => 'Spent ' + m[1].replace(/\s*د\.م\s*/, ' DH ') + ' less'],
+  [/^Dépensé (.+)$/, m => 'Spent ' + m[1].replace(/\s*د\.م\s*/, ' DH ')],
+  [/^صرفت أكثر بـ (.+)$/, m => 'Spent ' + m[1] + ' more'],
+  [/^صرفت أقل بـ (.+)$/, m => 'Spent ' + m[1] + ' less'],
   [/^Réparti (.+) sur (.+)$/, m => 'Allocated ' + m[1] + ' of ' + m[2]],
   [/^tu dois (.+)$/, m => 'you owe ' + m[1]],
   [/^Owed to you (.+) · tu dois (.+)$/, m => 'Owed to you ' + m[1] + ' · you owe ' + m[2]],
@@ -1107,7 +1136,14 @@ const EN_PAT = [
 function enOf(fr){
   const k = String(fr == null ? '' : fr);
   if(Object.prototype.hasOwnProperty.call(EN, k)) return EN[k];
-  for(let i = 0; i < EN_PAT.length; i++){ const m = k.match(EN_PAT[i][0]); if(m){ try{ return EN_PAT[i][1](m); }catch(e){} } }
+  let out = k;
+  for(let i = 0; i < EN_PAT.length; i++){
+    const re = EN_PAT[i][0];
+    if(re.global){ out = out.replace(re, EN_PAT[i][1]); continue; }
+    const m = out.match(re);
+    if(m){ try{ out = EN_PAT[i][1](m); break; }catch(e){} }
+  }
+  if(out !== k) return out;
   return k;
 }
 const I18N_REV = (function(){
@@ -1235,6 +1271,7 @@ function applyLang(root){
   root = root || document.body;
   try{
     document.documentElement.lang = LANG === 'en' ? 'en' : (LANG === 'fr' ? 'fr' : 'ar');
+    try{ document.title = LANG === 'ar' ? 'مصاريف' : (LANG === 'en' ? 'My expenses' : 'Mes dépenses'); }catch(e){}
     document.documentElement.dir = LANG === 'ar' ? 'rtl' : 'ltr';
   }catch(e){}
   if(typeof document.createTreeWalker !== 'function' || typeof NodeFilter === 'undefined') return;
@@ -1376,6 +1413,11 @@ function fmt(n){
   const neg = n < 0;
   const s0 = (Math.round(Math.abs(n)*100)/100).toString();
   let [i,dec] = s0.split('.');
+  if(LANG === 'en'){
+    i = i.replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+    if(dec) dec = dec.padEnd(2,'0').slice(0,2);
+    return (neg?'-':'') + i + (dec && dec !== '00' ? '.'+dec : '');
+  }
   i = i.replace(/\B(?=(\d{3})+(?!\d))/g, '\u202F');
   if(dec) dec = dec.padEnd(2,'0').slice(0,2);
   return (neg?'−':'') + i + (dec && dec !== '00' ? ','+dec : '');
