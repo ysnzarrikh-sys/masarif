@@ -1001,7 +1001,7 @@ function load(){
 }
 function save(){
   try{ localStorage.setItem(LS_KEY, JSON.stringify(state)); }
-  catch(e){ toast('ما قدرتش نخزن البيانات ف هاد المتصفح'); }
+  catch(e){ toast(vT('ما قدرتش نخزن البيانات ف هاد المتصفح','Impossible d\'enregistrer les données dans ce navigateur')); }
 }
 
 /* ============ الحساب ============ */
@@ -1243,13 +1243,13 @@ function markKept(){
   const cfg = saveCfg();
   if(cfg.done[k]) return;
   const amt = cutAmount(k);
-  if(amt <= 0){ toast('سجّل الدخل أولاً'); return; }
+  if(amt <= 0){ toast(vT('سجّل الدخل أولاً','Saisis d\'abord le revenu')); return; }
   if(!state.savings) state.savings = {};
   state.savings[k] = Math.round(((Number(state.savings[k]) || 0) + amt) * 100) / 100;
   cfg.done[k] = true;
   cfg.log[k] = 'kept';
   save(); render();
-  toast('تم اقتطاع ' + fmt(amt) + ' قبل الإنفاق');
+  toast(vT('تم اقتطاع ','Prélevé ') + fmt(amt) + ' قبل الإنفاق');
 }
 function markSkipped(){
   const k = curMonthKey();
@@ -1257,7 +1257,7 @@ function markSkipped(){
   if(cfg.done[k]) return;
   cfg.log[k] = 'skipped';
   save(); render();
-  toast('تسجّل: هذا الشهر لم يصمد');
+  toast(vT('تسجّل: هذا الشهر لم يصمد','Enregistrer : ce mois n\'a pas tenu'));
 }
 function keptStreak(){
   const cfg = saveCfg();
@@ -1276,7 +1276,7 @@ function raisePct(){
   if(cfg.pct >= 50) return;
   cfg.pct = cfg.pct + 1;
   save(); render();
-  toast('النسبة صارت ' + cfg.pct + '%');
+  toast(vT('النسبة صارت ','Le taux est devenu ') + cfg.pct + '%');
 }
 function autoSaveHTML(){
   const k = curMonthKey();
@@ -1496,7 +1496,7 @@ function snapNetWorth(){
   if(!state.nw) state.nw = {};
   state.nw[curMonthKey()] = netWorth().net;
   save(); render();
-  toast('ثُبّت رقم هذا الشهر');
+  toast(vT('ثُبّت رقم هذا الشهر','Figer le chiffre de ce mois'));
 }
 function openNetWorth(){
   const nw = netWorth();
@@ -1527,18 +1527,18 @@ function openNetWorth(){
 function addAsset(){
   const name = ((document.getElementById('asName') || {}).value || '').trim().slice(0, 40);
   const value = parseAmount((document.getElementById('asValue') || {}).value);
-  if(!name){ toast('اكتب اسم الأصل'); return; }
-  if(!isFinite(value)){ toast('اكتب قيمة صحيحة'); return; }
+  if(!name){ toast(vT('اكتب اسم الأصل','Saisis le nom de l\'actif')); return; }
+  if(!isFinite(value)){ toast(vT('اكتب قيمة صحيحة','Saisis une valeur valide')); return; }
   assetsList().push({ id: uid('as'), name: name, value: Math.round(value * 100) / 100 });
   save(); openNetWorth(); render();
-  toast('أُضيف الأصل');
+  toast(vT('أُضيف الأصل','Actif ajouté'));
 }
 function delAsset(id){
   const a = assetsList().find(x => x.id === id);
-  if(!confirm('تحذف ' + (a ? a.name : 'هاد الأصل') + '؟')) return;
+  if(!confirm(vT('تحذف ','Supprimer ') + (a ? a.name : 'هاد الأصل') + '؟')) return;
   state.assets = assetsList().filter(x => x.id !== id);
   save(); openNetWorth(); render();
-  toast('تحذف الأصل');
+  toast(vT('تحذف الأصل','Supprimer l\'actif'));
 }
 function netWorthHTML(){
   const nw = netWorth();
@@ -1878,7 +1878,7 @@ function listHTML(){
     if(out) bits.push('صرفت ' + fmt(out));
     return `<div class="dayhead"><b>${esc(dayLabel(g.date))}</b><span class="num">${bits.join(' · ')}</span></div>`
       + g.items.map(mvRowHTML).join('');
-  }).join('') : `<div class="card"><div class="empty"><b>${vT('الشهر خاوي','Mois vide')}</b>${vT('لا توجد أي حركة في','Aucune opération en')} ${monthName(curMonth)}. ${vT('اضغط + لإضافة أول حركة.','Appuie sur + pour ajouter la première.')}</div></div>`}
+  }).join('') : `<div class="card"><div class="empty"><b>${vT('الشهر خاوي','Mois vide')}</b>${vT('لا توجد أي حركة في','Aucune opération en')} ${trMonth(monthName(curMonth))}. ${vT('اضغط + لإضافة أول حركة.','Appuie sur + pour ajouter la première.')}</div></div>`}
   <div style="height:6px"></div>`;
 }
 
@@ -2243,11 +2243,11 @@ function openShopSheet(){
 function addShop(){
   const nEl = document.getElementById('shopName'), pEl = document.getElementById('shopPrice');
   const name = ((nEl && nEl.value) || '').trim().slice(0, 40);
-  if(!name){ toast('كتب اسم العنصر'); if(nEl) nEl.focus(); return; }
+  if(!name){ toast(vT('كتب اسم العنصر','Saisis le nom de l\'élément')); if(nEl) nEl.focus(); return; }
   const price = parseAmount(pEl ? pEl.value : '');
   if(!state.shop) state.shop = { items: [], remindAt: null };
   state.shop.items.push({ id: uid('s'), name: name, qty: '', price: (isFinite(price) && price > 0) ? Math.round(price * 100) / 100 : 0, done: false, at: new Date().toISOString() });
-  save(); openShopSheet(); render(); toast('تزاد للائحة');
+  save(); openShopSheet(); render(); toast(vT('تزاد للائحة','Ajouté à la liste'));
 }
 function toggleShop(id){
   const it = shopItems().find(x => x.id === id);
@@ -2257,27 +2257,27 @@ function toggleShop(id){
 }
 function delShop(id){
   state.shop.items = shopItems().filter(x => x.id !== id);
-  save(); openShopSheet(); render(); toast('تحذف من اللائحة');
+  save(); openShopSheet(); render(); toast(vT('تحذف من اللائحة','Retirer de la liste'));
 }
 function clearDoneShop(){
   state.shop.items = shopItems().filter(x => !x.done);
-  save(); openShopSheet(); render(); toast('تمسح اللي تشرا');
+  save(); openShopSheet(); render(); toast(vT('تمسح اللي تشرا','Retirer ce qui est acheté'));
 }
 function setShopRemind(off){
   if(!state.shop) state.shop = { items: [], remindAt: null };
-  if(off){ state.shop.remindAt = null; save(); openShopSheet(); render(); toast('تحيد التذكير'); return; }
+  if(off){ state.shop.remindAt = null; save(); openShopSheet(); render(); toast(vT('تحيد التذكير','Désactiver le rappel')); return; }
   const el = document.getElementById('shopWhen');
   const t = (el && el.value) || '18:00';
-  if(!/^\d{2}:\d{2}$/.test(t)){ toast('اختار الوقت'); return; }
+  if(!/^\d{2}:\d{2}$/.test(t)){ toast(vT('اختار الوقت','Choisis l\'heure')); return; }
   const now = new Date();
   const when = todayStr() + 'T' + t;
   if(when <= ymd(now) + 'T' + pad2(now.getHours()) + ':' + pad2(now.getMinutes())){
-    toast('اختار وقت جاي');
+    toast(vT('اختار وقت جاي','Choisis une heure à venir'));
     return;
   }
   state.shop.remindAt = when;
   save(); openShopSheet(); render();
-  toast('تضبط التذكير على ' + t);
+  toast(vT('تضبط التذكير على ','Rappel réglé sur ') + t);
   try{ if(window.Notification && Notification.permission === 'default') Notification.requestPermission(); }catch(e){}
 }
 function checkShopReminder(){
@@ -2292,7 +2292,7 @@ function checkShopReminder(){
     if(p.length){
       const body = p.length + ' عنصر: ' + p.slice(0, 4).map(x => x.name).join('، ');
       if(window.Notification && Notification.permission === 'granted'){ try{ new Notification('لائحة المشتريات', { body: body }); }catch(e){} }
-      toast('لائحة المشتريات: ' + body);
+      toast(vT('لائحة المشتريات: ','Liste de courses : ') + body);
     }
     render();
   }catch(e){}
@@ -2338,14 +2338,14 @@ function openCatSheet(id, type){
 function saveCat(){
   if(!catDraft) return;
   const name = (document.getElementById('catName').value || '').trim().slice(0, 24);
-  if(!name){ toast('كتب اسم الصنف'); return; }
+  if(!name){ toast(vT('كتب اسم الصنف','Saisis le nom de la catégorie')); return; }
   const type = catDraft.type;
   if(!state.cats) state.cats = { expense: [], income: [] };
   if(!Array.isArray(state.cats[type])) state.cats[type] = [];
   if(catDraft.id){
     const custom = state.cats[type].find(c => c.id === catDraft.id);
     if(custom){ custom.name = name; custom.c = catDraft.c; custom.t = catDraft.t; }
-    else return toast('هاد الصنف ثابت');
+    else return toast(vT('هاد الصنف ثابت','Cette catégorie est fixe'));
   } else {
     state.cats[type].push({ id: uid('c_'), name: name, c: catDraft.c, t: catDraft.t });
   }
@@ -2371,7 +2371,7 @@ function deleteCat(id, type){
   if(state.ess) delete state.ess[id];
   CATX = normCats(state.cats);
   save(); closeSheet(); render();
-  toast('تحذف الصنف');
+  toast(vT('تحذف الصنف','Supprimer la catégorie'));
 }
 
 function openCommitSheet(id){
@@ -2439,12 +2439,12 @@ function setMonthlyIncome(amount){
     });
   }
   save(); render();
-  toast('تسجّل المدخول ديال الشهر');
+  toast(vT('تسجّل المدخول ديال الشهر','Saisir le revenu du mois'));
 }
 function saveMovement(){
   const amtEl = document.getElementById('fAmount');
   const amount = parseAmount(amtEl.value);
-  if(!isFinite(amount) || amount <= 0){ toast('كتب مبلغ صحيح'); amtEl.focus(); return; }
+  if(!isFinite(amount) || amount <= 0){ toast(vT('كتب مبلغ صحيح','Saisis un montant valide')); amtEl.focus(); return; }
   const note = (document.getElementById('fNote').value || '').trim().slice(0,120);
   const date = document.getElementById('fDate').value || todayStr();
   const wasEdit = !!draft.id;
@@ -2481,17 +2481,17 @@ function togglePin(){
 
 function deleteMovement(){
   if(!draft || !draft.id) return;
-  if(!confirm('تحذف هاد الحركة؟')) return;
+  if(!confirm(vT('تحذف هاد الحركة؟','Supprimer cette opération ?'))) return;
   state.movements = state.movements.filter(m => m.id !== draft.id);
-  save(); closeSheet(); render(); toast('تحذفت الحركة');
+  save(); closeSheet(); render(); toast(vT('تحذفت الحركة','Opération supprimée'));
 }
 
 function saveSavings(){
   const el = document.getElementById('fSav');
   const v = parseAmount(el.value);
-  if(!isFinite(v) || v < 0){ toast('كتب مبلغ صحيح'); el.focus(); return; }
+  if(!isFinite(v) || v < 0){ toast(vT('كتب مبلغ صحيح','Saisis un montant valide')); el.focus(); return; }
   state.savings[curMonth] = Math.round(v*100)/100;
-  save(); closeSheet(); render(); toast('تحفظ مبلغ الادخار');
+  save(); closeSheet(); render(); toast(vT('تحفظ مبلغ الادخار','Enregistrer le montant d\'épargne'));
 }
 
 function saveGoal(id){
@@ -2500,26 +2500,26 @@ function saveGoal(id){
   const by = document.getElementById('gBy').value;
   const savedEl = document.getElementById('gSaved');
   const saved = savedEl ? parseAmount(savedEl.value) : 0;
-  if(!isFinite(target) || target <= 0){ toast('كتب مبلغ صحيح'); return; }
-  if(!/^\d{4}-\d{2}$/.test(by)){ toast('اختار الشهر'); return; }
+  if(!isFinite(target) || target <= 0){ toast(vT('كتب مبلغ صحيح','Saisis un montant valide')); return; }
+  if(!/^\d{4}-\d{2}$/.test(by)){ toast(vT('اختار الشهر','Choisis le mois')); return; }
   if(!state.goals) state.goals = [];
   const rec = { id: id || uid('g'), name: name || 'هدفي', target: Math.round(target * 100) / 100, byMonth: by, saved: (isFinite(saved) && saved > 0) ? Math.round(saved * 100) / 100 : 0 };
   const i = state.goals.findIndex(x => x.id === rec.id);
   if(i >= 0) state.goals[i] = rec; else state.goals.push(rec);
-  save(); closeSheet(); render(); toast('تحفظ الهدف');
+  save(); closeSheet(); render(); toast(vT('تحفظ الهدف','Enregistrer l\'objectif'));
 }
 function deleteGoal(id){
-  if(!confirm('تحذف هاد الهدف؟')) return;
+  if(!confirm(vT('تحذف هاد الهدف؟','Supprimer cet objectif ?'))) return;
   state.goals = goalsList().filter(x => x.id !== id);
-  save(); closeSheet(); render(); toast('تحذف الهدف');
+  save(); closeSheet(); render(); toast(vT('تحذف الهدف','Supprimer l\'objectif'));
 }
 
 function saveCommit(){
   const name = (document.getElementById('cName').value || '').trim().slice(0,60);
   const amount = parseAmount(document.getElementById('cAmount').value);
   const day = Math.min(31, Math.max(1, parseInt(normDigits(document.getElementById('cDay').value), 10) || 1));
-  if(!name){ toast('كتب اسم الالتزام'); return; }
-  if(!isFinite(amount) || amount <= 0){ toast('كتب مبلغ صحيح'); return; }
+  if(!name){ toast(vT('كتب اسم الالتزام','Saisis le nom de l\'engagement')); return; }
+  if(!isFinite(amount) || amount <= 0){ toast(vT('كتب مبلغ صحيح','Saisis un montant valide')); return; }
   const startEl = document.getElementById('cStart');
   const monthsEl = document.getElementById('cMonths');
   const rec = {
@@ -2540,9 +2540,9 @@ function saveCommit(){
 
 function deleteCommit(){
   if(!draft || !draft.id) return;
-  if(!confirm('تحذف هاد الالتزام؟ الحركات اللي تسجلو منو كيبقاو.')) return;
+  if(!confirm(vT('تحذف هاد الالتزام؟ الحركات اللي تسجلو منو كيبقاو.','Supprimer cet engagement ? Les opérations déjà enregistrées restent.'))) return;
   state.commitments = state.commitments.filter(x => x.id !== draft.id);
-  save(); closeSheet(); render(); toast('تحذف الالتزام');
+  save(); closeSheet(); render(); toast(vT('تحذف الالتزام','Supprimer l\'engagement'));
 }
 
 /* ============ الديون و السلف ============ */
@@ -2584,8 +2584,8 @@ function payDebt(id){
   const amt = parseAmount(document.getElementById('pAmount') ? document.getElementById('pAmount').value : '');
   const date = (document.getElementById('pDate') || {}).value || todayStr();
   const note = (document.getElementById('pNote') || {}).value || '';
-  if(!(amt > 0)) return toast('دخل مبلغ صحيح');
-  if(amt > debtLeft(d) + 0.001) return toast('المبلغ أكبر من الباقي (' + fmt(debtLeft(d)) + ')');
+  if(!(amt > 0)) return toast(vT('دخل مبلغ صحيح','Saisis un montant valide'));
+  if(amt > debtLeft(d) + 0.001) return toast(vT('المبلغ أكبر من الباقي (','Montant supérieur au reste (') + fmt(debtLeft(d)) + ')');
   if(!Array.isArray(d.pays)) d.pays = [];
   d.pays.push({ id: uid('p'), date: String(date).slice(0,10), amount: Math.round(amt*100)/100, note: String(note).slice(0,80) });
   if(debtLeft(d) <= 0.001) d.settled = true;
@@ -2646,8 +2646,8 @@ function saveDebt(){
   const amount = parseAmount((document.getElementById('dAmount')||{}).value);
   const date = (document.getElementById('dDate')||{}).value || todayStr();
   const note = ((document.getElementById('dNote')||{}).value || '').trim().slice(0,120);
-  if(!name){ toast('كتب شكون'); return; }
-  if(!isFinite(amount) || amount <= 0){ toast('كتب مبلغ صحيح'); return; }
+  if(!name){ toast(vT('كتب شكون','Saisis le nom')); return; }
+  if(!isFinite(amount) || amount <= 0){ toast(vT('كتب مبلغ صحيح','Saisis un montant valide')); return; }
   const rate = Math.max(0, Number(parseAmount((document.getElementById('dRate')||{}).value)) || 0);
   const months = Math.max(0, Math.round(Number(parseAmount((document.getElementById('dMonths')||{}).value)) || 0));
   const monthly = Math.max(0, Number(parseAmount((document.getElementById('dMonthly')||{}).value)) || 0);
@@ -2671,9 +2671,9 @@ function unsettleDebt(id){
   d.settled = false; save(); openDebts(); render();
 }
 function deleteDebt(id){
-  if(!confirm('تحذف هاد الدين من اللائحة؟')) return;
+  if(!confirm(vT('تحذف هاد الدين من اللائحة؟','Supprimer cette dette de la liste ?'))) return;
   state.debts = state.debts.filter(x => x.id !== id);
-  save(); openDebts(); render(); toast('تحذف الدين');
+  save(); openDebts(); render(); toast(vT('تحذف الدين','Supprimer la dette'));
 }
 function debtsHTML(){
   const open = state.debts.filter(d => !d.settled);
@@ -2701,7 +2701,7 @@ function togglePaid(cid){
   const existing = state.movements.find(m => m.billId === tag);
   if(existing){
     state.movements = state.movements.filter(m => m.billId !== tag);
-    toast('رجع غير مخلص');
+    toast(vT('رجع غير مخلص','Remettre en non payé'));
   } else {
     const due = dueDate(c, curMonth);
     const t = todayStr();
@@ -2710,7 +2710,7 @@ function togglePaid(cid){
       note: c.name, date: (due <= t ? due : t), createdAt: new Date().toISOString(),
       billId: tag
     });
-    toast('تسجل مصروف: ' + c.name);
+    toast(vT('تسجل مصروف: ','Enregistrer une dépense : ') + c.name);
   }
   save(); render();
 }
@@ -2749,8 +2749,8 @@ function downloadBackup(){
     mk(json, 'application/json', backupFileName('json'));
     mk(csv, 'text/csv', backupFileName('csv'));
     markBacked();
-    toast('تنزلات النسخة (JSON و CSV)');
-  }catch(e){ toast('ما قدرتش ننزل النسخة'); }
+    toast(vT('تنزلات النسخة (JSON و CSV)','Copie téléchargée (JSON et CSV)'));
+  }catch(e){ toast(vT('ما قدرتش ننزل النسخة','Téléchargement impossible')); }
 }
 function markBacked(){
   if(!state.backup) state.backup = {email:'', weekly:false, lastAt:null};
@@ -2766,8 +2766,8 @@ function shareBackup(){
     ];
   }catch(e){ files = []; }
   if(files.length && navigator.canShare && navigator.canShare({files:files})){
-    navigator.share({ files:files, title:'نسخة مصاريف', text:'نسخة احتياطية من مصاريف (' + todayStr() + ')' })
-      .then(() => { markBacked(); toast('تصيفطت النسخة'); })
+    navigator.share({ files:files, title:snapT('نسخة مصاريف','Copie Mes dépenses'), text:snapT('نسخة احتياطية من مصاريف','Sauvegarde de Mes dépenses') + ' (' + todayStr() + ')' })
+      .then(() => { markBacked(); toast(vT('تصيفطت النسخة','Copie partagée')); })
       .catch(err => { if(!err || err.name !== 'AbortError') downloadBackup(); });
     return;
   }
@@ -2839,8 +2839,8 @@ function exportData(){
     a.click();
     a.remove();
     setTimeout(() => URL.revokeObjectURL(url), 5000);
-    toast('تصدرت النسخة');
-  }catch(e){ toast('ما قدرتش نصدّر'); }
+    toast(vT('تصدرت النسخة','Copie exportée'));
+  }catch(e){ toast(vT('ما قدرتش نصدّر','Export impossible')); }
 }
 
 function doImport(file){
@@ -2848,11 +2848,11 @@ function doImport(file){
   fr.onload = () => {
     let parsed = null;
     try{ parsed = JSON.parse(String(fr.result)); }
-    catch(e){ toast('الملف ماشي JSON صحيح'); return; }
+    catch(e){ toast(vT('الملف ماشي JSON صحيح','Le fichier n\'est pas un JSON valide')); return; }
     const raw = (parsed && parsed.data) ? parsed.data : parsed;
     const next = normalizeState(raw);
     const nB = Object.keys(next.budgets).length, nS = Object.keys(next.savings).length;
-    if(!next.movements.length && !next.commitments.length && !nB && !nS && !next.goal && !Object.keys(next.zeroIncomeMonths).length && !next.debts.length && !next.shop.items.length){ toast('الملف ما فيهش شي بيانات'); return; }
+    if(!next.movements.length && !next.commitments.length && !nB && !nS && !next.goal && !Object.keys(next.zeroIncomeMonths).length && !next.debts.length && !next.shop.items.length){ toast(vT('الملف ما فيهش شي بيانات','Le fichier ne contient aucune donnée')); return; }
     const parts = [];
     if(next.movements.length) parts.push(next.movements.length + ' حركة');
     if(next.commitments.length) parts.push(next.commitments.length + ' التزام');
@@ -2861,7 +2861,7 @@ function doImport(file){
     if(next.goal) parts.push('هدف الادخار');
     if(next.debts.length) parts.push(next.debts.length + ' دين');
     if(next.shop.items.length) parts.push(next.shop.items.length + ' عنصر ف لائحة المشتريات');
-    if(!confirm('استيراد ' + parts.join(' و ') + '؟ غادي يعوض كل البيانات اللي كاينة دابا.')) return;
+    if(!confirm(vT('استيراد ','Importer ') + parts.join(' و ') + '؟ غادي يعوض كل البيانات اللي كاينة دابا.')) return;
     state = next;
     save(); render();
     /* الاستيراد كيعوّض: نمسحو من السيرفر كل حركة ما بقاتش فالملف الجديد */
@@ -2874,14 +2874,14 @@ function doImport(file){
         vPush(true);
       }
     } catch(e) {}
-    toast('تستوردت البيانات');
+    toast(vT('تستوردت البيانات','Données importées'));
   };
   fr.readAsText(file);
 }
 
 function wipeAll(){
-  if(!confirm('غادي تتحذف كل الحركات، الميزانية و الالتزامات من هاد الهاتف. متأكد؟')) return;
-  if(!confirm('هادي فرصة أخيرة. حذف كلشي؟')) return;
+  if(!confirm(vT('غادي تتحذف كل الحركات، الميزانية و الالتزامات من هاد الهاتف. متأكد؟','Toutes les opérations, le budget et les engagements seront effacés de ce téléphone. Sûr ?'))) return;
+  if(!confirm(vT('هادي فرصة أخيرة. حذف كلشي؟','Dernière chance. Tout supprimer ?'))) return;
   try {
     if (typeof vOn === 'function' && vOn()) {
       const ids = (state.movements || []).map(m => m.id);
@@ -2891,7 +2891,7 @@ function wipeAll(){
   try { localStorage.removeItem('masarif.snap.v1'); } catch(e) {}
   try { vlt = {}; vSave(); } catch(e) {}
   state = emptyState();
-  save(); render(); toast('تحذف كلشي — من الهاتف و من السيرفر');
+  save(); render(); toast(vT('تحذف كلشي — من الهاتف و من السيرفر','Tout supprimer — du téléphone et du serveur'));
 }
 
 let toastTimer = null;
@@ -2977,7 +2977,7 @@ document.addEventListener('click', (e) => {
     if(a === 'months') openMonthsSheet();
     else if(a === 'savings') openSavingsSheet();
     else if(a === 'save-sav') saveSavings();
-    else if(a === 'clear-sav'){ state.savings[curMonth] = 0; save(); closeSheet(); render(); toast('تمسح مبلغ الادخار'); }
+    else if(a === 'clear-sav'){ state.savings[curMonth] = 0; save(); closeSheet(); render(); toast(vT('تمسح مبلغ الادخار','Effacer le montant d\'épargne')); }
     else if(a === 'goal-edit') openGoalSheet(act.dataset.id || null);
     else if(a === 'save-goal') saveGoal(act.dataset.id || null);
     else if(a === 'del-goal') deleteGoal(act.dataset.id || null);
@@ -3059,7 +3059,7 @@ document.addEventListener('submit', (e) => {
   e.preventDefault();
   const input = document.getElementById('monthlyIncome');
   const cents = Math.round(parseAmount(input.value)*100);
-  if(!Number.isSafeInteger(cents) || cents <= 0){ toast('كتب مبلغ صحيح، ولا اختار ما عنديش دخل'); input.focus(); return; }
+  if(!Number.isSafeInteger(cents) || cents <= 0){ toast(vT('كتب مبلغ صحيح، ولا اختار ما عنديش دخل','Saisis un montant valide, ou choisis « pas de revenu »')); input.focus(); return; }
   setMonthlyIncome(cents / 100);
 });
 
@@ -3158,7 +3158,7 @@ function ssPushLocal(all){
     cat: m.cat || 'other',
     kind: m.type === 'income' ? 'income' : 'expense',
     spent_on: String(m.date || '').slice(0, 10),
-    note: (m.note || '').slice(0, 200)
+    note: curTag(m.cur || curCode()) + (m.note || '').slice(0, 190)
   }));
   return ssRpc('ms_push', { p_session: ss.session, p_items: items }).then(r => {
     if (r && r.ok) { list.forEach(m => ssMarkPushed(m.id)); ssPushWarned = false; }
@@ -3195,13 +3195,13 @@ function ssMerge(items){
         type: it.kind === 'income' ? 'income' : 'expense',
         cat: catOk(it.kind === 'income' ? 'income' : 'expense', it.cat || 'other'),
         amount: Math.round(Number(it.amount) * 100) / 100,
-        note: (function(n, t){
+        note: curSplit((function(n, t){
           if (n) return n;
           t = String(t || '').trim();
           return /^(حركة|Opération|op\.|-|—)$/.test(t) ? '' : t;
-        })(it.note, it.title),
+        })(it.note, it.title)).note,
         createdAt: it.updated_at || new Date().toISOString(),
-        pin: false, billId: null, cur: curCode(), by: it.by || ''
+        pin: false, billId: null, cur: (curSplit(it.note).cur || curCode()), by: it.by || ''
       };
       if (!(m.amount > 0)) return;
       state.movements.push(m);
@@ -3437,8 +3437,11 @@ function snapAll(){ try{ const a = JSON.parse(localStorage.getItem(SNAP_LS) || '
 function snapWrite(list){ try{ localStorage.setItem(SNAP_LS, JSON.stringify(list.slice(0, SNAP_MAX))); return true; }catch(e){ return false; } }
 function snapTotals(st){
   const mv = (st && st.movements) || [];
-  const exp = mv.filter(m => m.type !== 'income').reduce((a, m) => a + Number(m.amount || 0), 0);
-  return { count: mv.length, total: Math.round(exp * 100) / 100 };
+  const cur = curCode();
+  const same = mv.filter(m => (m.cur || 'MAD') === cur);
+  const exp = same.filter(m => m.type !== 'income').reduce((a, m) => a + Number(m.amount || 0), 0);
+  const others = mv.filter(m => (m.cur || 'MAD') !== cur).length;
+  return { count: mv.length, total: Math.round(exp * 100) / 100, cur: cur, others: others, same: same.length };
 }
 function snapMake(reason){
   const t = snapTotals(state);
@@ -3464,12 +3467,21 @@ function snapRestore(i){
   const when = String(s.at).slice(0, 16).replace('T', ' ');
   const msg = snapT(
     'ترجع للنسخة ديال ' + when + '؟\n\nدابا: ' + cur.count + ' حركة · ' + cur.total + ' د.م\nالنسخة: ' + o.count + ' حركة · ' + o.total + ' د.م\n\nالبيانات اللي كاينة دابا كتتعوّض.',
-    'Restaurer la copie du ' + when + ' ?\n\nMaintenant : ' + cur.count + ' opérations · ' + cur.total + ' DH\nCopie : ' + o.count + ' opérations · ' + o.total + ' DH\n\nLes données actuelles sont remplacées.');
+    'Restaurer la copie du ' + when + ' ?\n\nMaintenant : ' + cur.count + ' opérations · ' + cur.total + ' ' + curSym() + (cur.others ? ' (+' + cur.others + ' en autre devise)' : '') + '\nCopie : ' + o.count + ' opérations · ' + o.total + ' ' + curSym() + (o.others ? ' (+' + o.others + ' en autre devise)' : '') + '\n\nLes données actuelles sont remplacées.');
   if (!confirm(msg)) return;
   try{
     const st = normalizeState(old);
     localStorage.setItem(LS_KEY, JSON.stringify(st));
-    location.reload();
+    /* الاسترجاع كيعوّض: نمسحو من السيرفر كل حركة ما بقاتش فالنسخة، و نرفعو النسخة كاملة */
+    try{
+      if (typeof vOn === 'function' && vOn()) {
+        const keep = new Set((st.movements || []).map(m => m.id));
+        const gone = Object.keys(vlt.pushed || {}).filter(id => !keep.has(id));
+        const p1 = gone.length ? ssRpc('ms_vault_push', { p_token: vlt.token, p_items: gone.map(id => ({ uid: id, title: '-', amount: 0, deleted: true, spent_on: new Date().toISOString().slice(0,10) })) }) : Promise.resolve();
+        p1.then(() => { vlt.pushed = {}; vSave(); return vPush(true); }).catch(() => null);
+      }
+    }catch(e){}
+    setTimeout(() => location.reload(), 600);
   }catch(e){ toast(snapT('ما قدرتش نرجع النسخة', 'Restauration impossible')); }
 }
 function snapCard(){
@@ -3562,6 +3574,13 @@ function vInit(){
   /* أول مرة: كنصيفطو الحركات اللي كاينين دابا للسيرفر */
   return ssRpc('ms_vault_init', { p_token: vlt.token }).then(() => vPush(true)).catch(() => null);
 }
+/* السيرفر ما كيخزنش العملة: كنكتبوها كبادئة فالملاحظة ⟦EUR⟧ و كنحّيدوها فالاستقبال */
+function curTag(cur){ return '⟦' + String(cur || '') + '⟧'; }
+function curSplit(note){
+  const t = String(note || '');
+  const m = t.match(/^⟦([A-Z]{3})⟧/);
+  return m ? { cur: m[1], note: t.slice(m[0].length) } : { cur: null, note: t };
+}
 function vPush(all){
   if (!vOn()) return Promise.resolve();
   const set = vPushedSet();
@@ -3570,7 +3589,7 @@ function vPush(all){
   const items = list.map(m => ({
     uid: m.id, title: (m.note || '').slice(0, 80) || '-', amount: Number(m.amount) || 0,
     cat: m.cat || 'other', kind: m.type === 'income' ? 'income' : 'expense',
-    spent_on: String(m.date || '').slice(0, 10), note: (m.note || '').slice(0, 200)
+    spent_on: String(m.date || '').slice(0, 10), note: curTag(m.cur || curCode()) + (m.note || '').slice(0, 190)
   }));
   return ssRpc('ms_vault_push', { p_token: vlt.token, p_items: items }).then(r => {
     if (r && r.ok) list.forEach(m => vMark(m.id));
@@ -3600,12 +3619,12 @@ function vMerge(items){
         type: it.kind === 'income' ? 'income' : 'expense',
         cat: catOk(it.kind === 'income' ? 'income' : 'expense', it.cat || 'other'),
         amount: Math.round(Number(it.amount) * 100) / 100,
-        note: (function(n, t){
+        note: curSplit((function(n, t){
           if (n) return n;
           t = String(t || '').trim();
           return /^(حركة|Opération|op\.|-|—)$/.test(t) ? '' : t;
-        })(it.note, it.title),
-        createdAt: it.updated_at || new Date().toISOString(), pin: false, billId: null, cur: curCode()
+        })(it.note, it.title)).note,
+        createdAt: it.updated_at || new Date().toISOString(), pin: false, billId: null, cur: (curSplit(it.note).cur || curCode())
       };
       if (!(m.amount > 0)) return;
       state.movements.push(m); byId[m.id] = m; vMark(m.id); n++;
@@ -3836,7 +3855,7 @@ function vSnapRestore(){
     const cur = snapTotals(state);
     const when = String(s.at || '').slice(0, 16).replace('T', ' ');
     const msg = vT('ترجع للنسخة ديال السيرفر (' + when + ')؟\n\nدابا: ' + cur.count + ' حركة · ' + cur.total + ' د.م\nالنسخة: ' + s.count + ' حركة · ' + s.total + ' د.م\n\nالبيانات اللي كاينة دابا كتتعوّض.',
-                    'Restaurer la copie du serveur (' + when + ') ?\n\nMaintenant : ' + cur.count + ' · ' + cur.total + ' DH\nCopie : ' + s.count + ' · ' + s.total + ' DH\n\nLes données actuelles sont remplacées.');
+                    'Restaurer la copie du serveur (' + when + ') ?\n\nMaintenant : ' + cur.count + ' · ' + cur.total + ' ' + curSym() + (cur.others ? ' (+' + cur.others + ' en autre devise)' : '') + '\nCopie : ' + s.count + ' · ' + s.total + ' DH\n\nLes données actuelles sont remplacées.');
     if (!confirm(msg)) return;
     try{
       const st = normalizeState(JSON.parse(s.data));
