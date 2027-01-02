@@ -1092,7 +1092,7 @@ const EN_PAT = [
   [/^Réparti (.+)$/, m => 'Allocated ' + m[1]],
   [/^Spent (\S+) د\.م de plus$/, m => 'Spent ' + m[1] + ' DH more'],
   [/^Owed to you (.+) · tu dois (.+)$/, m => 'Owed to you ' + m[1] + ' · you owe ' + m[2]],
-  [/^(.+) · (.+)$/, m => enOf(m[1]) + ' · ' + enOf(m[2])],
+
   [/^(.+) · (janvier|février|mars|avril|mai|juin|juillet|août|septembre|octobre|novembre|décembre) (\d{4})$/, m => enOf(m[1]) + ' · ' + (EN[m[2]] || m[2]) + ' ' + m[3]],
   [/^(.+) · (lundi|mardi|mercredi|jeudi|vendredi|samedi|dimanche)$/, m => enOf(m[1]) + ' · ' + (EN[m[2]] || m[2])],
   [/^(janvier|février|mars|avril|mai|juin|juillet|août|septembre|octobre|novembre|décembre) (\d{4})$/, m => (EN[m[1]] || m[1]) + ' ' + m[2]],
@@ -1131,7 +1131,8 @@ const EN_PAT = [
   [/^(\d+) engagements?$/, m => m[1] + (m[1] === '1' ? ' engagement' : ' engagements')],
   [/^Dû sous (\d+) jours?$/, m => 'Due within ' + m[1] + ' days'],
   [/^Reste (\d+) jours?$/, m => m[1] + ' days left'],
-  [/^Reste (.+)$/, m => 'Left ' + m[1]]
+  [/^Reste (.+)$/, m => 'Left ' + m[1]],
+  [/^(.+) · (.+)$/, m => enOf(m[1]) + ' · ' + enOf(m[2])],
 ];
 function enOf(fr){
   const k = String(fr == null ? '' : fr);
