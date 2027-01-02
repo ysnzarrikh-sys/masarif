@@ -1353,6 +1353,8 @@ function setLang(l){
   LANG = (l === 'fr' || l === 'en') ? l : 'ar';
   try{ localStorage.setItem(LANG_KEY, LANG); }catch(e){}
   const reopen = (typeof LAST_SHEET_OPENER === 'function') ? LAST_SHEET_OPENER : null;
+  const hadSsModal = !!document.getElementById('ssModal');
+  if(hadSsModal && typeof ssClose === 'function') { try{ ssClose(); }catch(e){} }
   captureOriginals();
   restoreStatic();
   closeSheet(true); render();
@@ -2747,8 +2749,35 @@ function pickFilter(){
   const em = sheetEl.querySelector('#pickEmpty');
   if(em) em.style.display = any ? 'none' : '';
 }
+function langPill(){
+  const b = (v, label) => '<button type="button" class="langbtn' + (LANG === v ? ' on' : '') + '" data-act="sheet-lang" data-val="' + v + '">' + label + '</button>';
+  return '<div class="langrow" role="group" aria-label="' + vT('اللغة','Langue','Language') + '">' + b('ar','ع') + b('fr','FR') + b('en','EN') + '</div>';
+}
+function captureSheetValues(){
+  const out = {};
+  document.querySelectorAll('#sheet input, #sheet select, #sheet textarea, #ssModal input, #ssModal select, #ssModal textarea').forEach(function(e){
+    if(!e.id) return;
+    out[e.id] = (e.type === 'checkbox') ? !!e.checked : e.value;
+  });
+  return out;
+}
+function restoreSheetValues(v){
+  if(!v) return;
+  Object.keys(v).forEach(function(id){
+    const e = document.getElementById(id);
+    if(!e) return;
+    if(e.type === 'checkbox') e.checked = !!v[id]; else e.value = v[id];
+  });
+}
+function sheetLang(val){
+  const vals = captureSheetValues();
+  setLang(val);
+  setTimeout(function(){ restoreSheetValues(vals); }, 40);
+  setTimeout(function(){ restoreSheetValues(vals); }, 160);
+}
 function openSheet(html){
-  sheetEl.innerHTML = '<button class="sheet-x" data-act="close" aria-label="سد">✕</button>' + html;
+  const withLang = /<(input|textarea|select)\b/.test(html) ? (langPill() + html) : html;
+  sheetEl.innerHTML = '<button class="sheet-x" data-act="close" aria-label="سد">✕</button>' + withLang;
   sheetEl.scrollTop = 0;
   applyLang(sheetEl);
   if(uiState().hideAll) maskAmounts(sheetEl);
@@ -3723,6 +3752,7 @@ document.addEventListener('click', (e) => {
     else if(a === 'lang-ar') setLang('ar');
     else if(a === 'lang-fr') setLang('fr');
     else if(a === 'lang-en') setLang('en');
+    else if(a === 'sheet-lang'){ sheetLang(act.dataset.val); return; }
     else if(a === 'backup') openBackupSheet();
     else if(a === 'backup-share'){ saveBackupEmail(); shareBackup(); }
     else if(a === 'backup-dl'){ saveBackupEmail(); downloadBackup(); }
@@ -3993,7 +4023,7 @@ function ssModal(html){
   el.id = 'ssModal';
   el.style.cssText = 'position:fixed;inset:0;z-index:9999;background:rgba(10,16,15,.55);display:flex;align-items:flex-end;justify-content:center;padding:0';
   el.innerHTML = `<div style="background:var(--card,#fff);width:100%;max-width:520px;border-radius:18px 18px 0 0;padding:18px 16px calc(18px + env(safe-area-inset-bottom));max-height:88vh;overflow:auto">
-    ${html}
+    ${/<(input|textarea|select)\b/.test(html) ? langPill() : ''}${html}
     <button class="btn" type="button" style="margin-top:12px;width:100%" onclick="ssClose()">${ssT('سد', 'Fermer')}</button>
   </div>`;
   document.body.appendChild(el);
@@ -4632,6 +4662,9 @@ function vSnapRow(){
   .brand>b,.brand small{overflow-wrap:anywhere!important}
   .brand b{font-size:16px!important}
 }
+.langrow{display:flex;gap:4px;justify-content:flex-end;margin:-6px 30px 6px 0}
+.langbtn{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:9px;padding:3px 8px;font-size:11.5px;font-weight:700;line-height:1.2;cursor:pointer}
+.langbtn.on{background:var(--green2);border-color:var(--green2);color:#fff}
 /* FAB ما يغطيش آخر كارت فالشاشات الضيقة */
 @media (max-width:359px){
   .fab{width:48px;height:48px;border-radius:16px;left:10px;bottom:calc(70px + env(safe-area-inset-bottom))}
