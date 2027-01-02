@@ -1083,6 +1083,8 @@ const EN = {
 '− Épargne mise de côté': '− Savings set aside'
 };
 const EN_PAT = [
+  [/^Dépensé (.+) أكثر بـ (.+)$/, m => 'Spent ' + m[2].replace(/\s*د\.م\s*/, ' DH ') + ' more'],
+  [/^Spent more (.+)$/, m => 'Spent ' + m[1] + ' more'],
   [/أكثر بـ/g, () => 'more'],
   [/أقل بـ/g, () => 'less'],
   [/^(.*) · (\d+)% des dépenses$/, m => enOf(m[1]) + ' · ' + m[2] + '% of spending'],
@@ -1133,6 +1135,8 @@ const EN_PAT = [
   [/^Reste (\d+) jours?$/, m => m[1] + ' days left'],
   [/^Reste (.+)$/, m => 'Left ' + m[1]],
   [/^(.+) · (.+)$/, m => enOf(m[1]) + ' · ' + enOf(m[2])],
+  [/tu dois/g, () => 'you owe'],
+  [/Owed to you/g, () => 'Owed to you'],
 ];
 function enOf(fr){
   const k = String(fr == null ? '' : fr);
@@ -1144,7 +1148,11 @@ function enOf(fr){
     const m = out.match(re);
     if(m){ try{ out = EN_PAT[i][1](m); break; }catch(e){} }
   }
-  if(out !== k) return out;
+  if(out !== k){
+    out = out.replace(/\s*د\.م\s*/g, ' DH ').replace(/\s{2,}/g, ' ').trim();
+    out = out.replace(/^(Spent|Dépensé) more (.+)$/, '$1 $2 more');
+    return out;
+  }
   return k;
 }
 const I18N_REV = (function(){
@@ -1422,6 +1430,16 @@ function fmt(n){
   i = i.replace(/\B(?=(\d{3})+(?!\d))/g, '\u202F');
   if(dec) dec = dec.padEnd(2,'0').slice(0,2);
   return (neg?'−':'') + i + (dec && dec !== '00' ? ','+dec : '');
+}
+function dDate(iso){
+  const t = String(iso || '').slice(0, 10).split('-');
+  if(t.length !== 3) return String(iso || '');
+  if(LANG === 'en'){
+    const M = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+    const mi = Number(t[1]) - 1;
+    return Number(t[2]) + ' ' + (M[mi] || t[1]) + ' ' + t[0];
+  }
+  return t.reverse().join('/');
 }
 function esc(s){ return String(s==null?'':s).replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m])); }
 const CAT_PAL = [
@@ -3255,7 +3273,7 @@ function openDebts(){
   const inn = open.filter(d => d.dir === 'in').reduce((a,b) => a + debtLeft(b), 0);
   const row = d => `
     <div class="linkrow" style="border-top:0">
-      <span><b>${esc(d.name)}</b><br><span class="muted">${d.dir === 'out' ? vT('سلفتيه','Prêté') : vT('تسلّفتي منو','Emprunté de')} · ${String(d.date || '').split('-').reverse().join('/')}${debtPaid(d) > 0 ? ' · خلص ' + fmt(debtPaid(d)) + ' من ' + fmt(d.amount) : ''}${d.note ? ' · ' + esc(d.note) : ''}</span></span>
+      <span><b>${esc(d.name)}</b><br><span class="muted">${d.dir === 'out' ? vT('سلفتيه','Prêté') : vT('تسلّفتي منو','Emprunté de')} · ${dDate(d.date)}${debtPaid(d) > 0 ? ' · خلص ' + fmt(debtPaid(d)) + ' من ' + fmt(d.amount) : ''}${d.note ? ' · ' + esc(d.note) : ''}</span></span>
       <span class="row" style="gap:8px">
         <b class="num" style="color:${d.dir === 'out' ? 'var(--green2)' : 'var(--red)'}">${fmt(debtLeft(d))}</b>
         ${(d.rate > 0 || d.months > 0) ? `<span class="muted" style="font-size:11px">${d.rate > 0 ? d.rate + '% · ' : ''}الكلفة ${fmt(debtCost(d))}</span>` : ''}
@@ -3505,14 +3523,14 @@ function doImport(file){
     const nB = Object.keys(next.budgets).length, nS = Object.keys(next.savings).length;
     if(!next.movements.length && !next.commitments.length && !nB && !nS && !next.goal && !Object.keys(next.zeroIncomeMonths).length && !next.debts.length && !next.shop.items.length){ toast(vT('الملف ما فيهش شي بيانات','Le fichier ne contient aucune donnée')); return; }
     const parts = [];
-    if(next.movements.length) parts.push(next.movements.length + ' حركة');
-    if(next.commitments.length) parts.push(next.commitments.length + ' التزام');
-    if(nB) parts.push('ميزانية ' + nB + ' شهر');
-    if(nS) parts.push('ادخار ' + nS + ' شهر');
-    if(next.goal) parts.push('هدف الادخار');
-    if(next.debts.length) parts.push(next.debts.length + ' دين');
+    if(next.movements.length) parts.push(next.movements.length + vT(' حركة', ' opération', ' operation') + (LANG === 'en' && next.movements.length !== 1 ? 's' : ''));
+    if(next.commitments.length) parts.push(next.commitments.length + vT(' التزام', ' engagement', ' engagement') + (LANG === 'en' && next.commitments.length !== 1 ? 's' : ''));
+    if(nB) parts.push(vT('ميزانية ', 'budget ', 'budget ') + nB + vT(' شهر', ' mois', ' months'));
+    if(nS) parts.push(vT('ادخار ', 'épargne ', 'savings ') + nS + vT(' شهر', ' mois', ' months'));
+    if(next.goal) parts.push(vT('هدف الادخار', 'objectif épargne', 'savings goal'));
+    if(next.debts.length) parts.push(next.debts.length + vT(' دين', ' dette', ' debt') + (LANG === 'en' && next.debts.length !== 1 ? 's' : ''));
     if(next.shop.items.length) parts.push(next.shop.items.length + ' عنصر ف لائحة المشتريات');
-    if(!confirm(vT('استيراد ' + parts.join(' و ') + '؟ غادي يعوض كل البيانات اللي كاينة دابا.', 'Importer ' + parts.join(', ') + ' ? Toutes les données actuelles seront remplacées.'))) return;
+    if(!confirm(vT('استيراد ' + parts.join(' و ') + '؟ غادي يعوض كل البيانات اللي كاينة دابا.', 'Importer ' + parts.join(', ') + ' ? Toutes les données actuelles seront remplacées.', 'Import ' + parts.join(', ') + '? All current data will be replaced.'))) return;
     state = next;
     save(); render();
     /* الاستيراد كيعوّض: نمسحو من السيرفر كل حركة ما بقاتش فالملف الجديد */
@@ -4139,7 +4157,8 @@ function snapRestore(i){
   const when = String(s.at).slice(0, 16).replace('T', ' ');
   const msg = snapT(
     'ترجع للنسخة ديال ' + when + '؟\n\nدابا: ' + cur.count + ' حركة · ' + cur.total + ' د.م\nالنسخة: ' + o.count + ' حركة · ' + o.total + ' د.م\n\nالبيانات اللي كاينة دابا كتتعوّض.',
-    'Restaurer la copie du ' + when + ' ?\n\nMaintenant : ' + cur.count + ' opérations · ' + cur.total + ' ' + curSym() + (cur.others ? ' (+' + cur.others + ' en autre devise)' : '') + '\nCopie : ' + o.count + ' opérations · ' + o.total + ' ' + curSym() + (o.others ? ' (+' + o.others + ' en autre devise)' : '') + '\n\nLes données actuelles sont remplacées.');
+    'Restaurer la copie du ' + when + ' ?\n\nMaintenant : ' + cur.count + ' opérations · ' + cur.total + ' ' + curSym() + (cur.others ? ' (+' + cur.others + ' en autre devise)' : '') + '\nCopie : ' + o.count + ' opérations · ' + o.total + ' ' + curSym() + (o.others ? ' (+' + o.others + ' en autre devise)' : '') + '\n\nLes données actuelles sont remplacées.',
+    'Restore the copy from ' + when + '?\n\nNow: ' + cur.count + ' operations · ' + cur.total + ' ' + curSym() + (cur.others ? ' (+' + cur.others + ' in another currency)' : '') + '\nCopy: ' + o.count + ' operations · ' + o.total + ' ' + curSym() + (o.others ? ' (+' + o.others + ' in another currency)' : '') + '\n\nThe current data is replaced.');
   if (!confirm(msg)) return;
   try{
     const st = normalizeState(old);
@@ -4397,7 +4416,7 @@ function vaultCard(){
     <div style="margin-top:10px;padding:11px 12px;border:1px dashed var(--line,#ccc);border-radius:12px;font-size:12.5px;word-break:break-all" dir="ltr">${on ? esc(shown) : vT('ما كاينش بعد', 'Pas encore')}</div>
     <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">
       ${on ? `<button class="btn" type="button" onclick="vCopy()">${vT('انسخ الكود', 'Copier le code')}</button>
-      <button class="btn" type="button" onclick="vShare()">${vT('صيفطو لراسك', "Me l'envoyer")}</button>` : `<button class="btn pri" type="button" onclick="vInit().then(()=>{render();toast(vT('تصاوب كود الاسترجاع','Code créé'))})">${vT('صاوب كود الاسترجاع', 'Créer le code')}</button>`}
+      <button class="btn" type="button" onclick="vShare()">${vT('صيفطو لراسك', "Me l'envoyer", 'Send it to me')}</button>` : `<button class="btn pri" type="button" onclick="vInit().then(()=>{render();toast(vT('تصاوب كود الاسترجاع','Code créé'))})">${vT('صاوب كود الاسترجاع', 'Créer le code')}</button>`}
     </div>
     <div class="divider"></div>
     <label class="field"><small>${vT('عندك كود من تيليفون آخر؟', "Un code d'un autre téléphone ?")}</small><input id="vCode" dir="ltr" placeholder="${vT('الكود', 'code')}…"></label>
@@ -4543,7 +4562,8 @@ function vSnapRestore(){
     const cur = snapTotals(state);
     const when = String(s.at || '').slice(0, 16).replace('T', ' ');
     const msg = vT('ترجع للنسخة ديال السيرفر (' + when + ')؟\n\nدابا: ' + cur.count + ' حركة · ' + cur.total + ' د.م\nالنسخة: ' + s.count + ' حركة · ' + s.total + ' د.م\n\nالبيانات اللي كاينة دابا كتتعوّض.',
-                    'Restaurer la copie du serveur (' + when + ') ?\n\nMaintenant : ' + cur.count + ' · ' + cur.total + ' ' + curSym() + (cur.others ? ' (+' + cur.others + ' en autre devise)' : '') + '\nCopie : ' + s.count + ' · ' + s.total + ' ' + curSym() + '\n\nLes données actuelles sont remplacées.');
+                    'Restaurer la copie du serveur (' + when + ') ?\n\nMaintenant : ' + cur.count + ' · ' + cur.total + ' ' + curSym() + (cur.others ? ' (+' + cur.others + ' en autre devise)' : '') + '\nCopie : ' + s.count + ' · ' + s.total + ' ' + curSym() + '\n\nLes données actuelles sont remplacées.',
+                    'Restore the server copy (' + when + ')?\n\nNow: ' + cur.count + ' · ' + cur.total + ' ' + curSym() + (cur.others ? ' (+' + cur.others + ' in another currency)' : '') + '\nCopy: ' + s.count + ' · ' + s.total + ' ' + curSym() + '\n\nThe current data is replaced.');
     if (!confirm(msg)) return;
     let st;
     try{ st = normalizeState(JSON.parse(s.data)); }
