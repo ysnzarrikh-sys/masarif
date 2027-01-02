@@ -672,6 +672,7 @@ function applyLang(root){
       while((m2 = w2.nextNode())){
         const t2 = m2.nodeValue || '';
         if(t2.indexOf('د.م') > -1) m2.nodeValue = t2.split('د.م').join(curSym());
+        else if(/(^|[^A-Za-z])DH([^A-Za-z]|$)/.test(t2)) m2.nodeValue = t2.replace(/(^|[^A-Za-z])DH([^A-Za-z]|$)/g, '$1' + curSym() + '$2');
       }
     }
   }catch(e){}
@@ -680,8 +681,13 @@ function applyLang(root){
       ['placeholder','aria-label','title'].forEach(a => {
         const v = e.getAttribute(a);
         if(!v) return;
-        const out = tr1(v);
+        let out = tr1(v);
         if(out != null && out !== v) e.setAttribute(a, out);
+        if(curCode() !== 'MAD'){
+          const cur = e.getAttribute(a) || '';
+          const fixed = cur.indexOf('د.م') > -1 ? cur.split('د.م').join(curSym()) : cur.replace(/(^|[^A-Za-z])DH([^A-Za-z]|$)/g, '$1' + curSym() + '$2');
+          if(fixed !== cur) e.setAttribute(a, fixed);
+        }
       });
     });
   }
@@ -1745,7 +1751,7 @@ function homeHTML(){
   ${c.incomeKnown ? `<section class="hero">
     <div class="cap">المتاح للصرف دابا <button class="q" data-act="safeinfo" aria-label="كيف يُحسب">؟</button> <button class="q" data-act="toggle-hide" aria-label="إخفاء الرصيد">${masked() ? '🙈' : '👁'}</button></div>
     <div class="big num">${masked() ? '••••' : fmt(c.safe)}<i>${masked() ? '' : 'د.م'}</i></div>
-    <div class="sub num">الرصيد ${fmt(c.balance)} − التزامات ${fmt(c.committed)}</div>
+    <div class="sub num">الرصيد ${masked() ? '••••' : fmt(c.balance)} − التزامات ${masked() ? '••••' : fmt(c.committed)}</div>
     <div class="bar"><i style="width:${barWidth(spentPct)}%"></i></div>
     <div class="stats">
       <div><small>مدخول</small><b class="num">${fmt(c.income)}</b></div>
@@ -1814,7 +1820,7 @@ function homeHTML(){
   </section>
 
   <section class="card">
-    <h2>الميزانية <span class="tag ${balanced ? '' : 'neutral'}">${!c.incomeKnown ? 'المدخول ما تسجّلش' : c.income <= 0 ? 'بلا دخل' : (balanced ? 'متوازنة' : (unassigned > 0 ? 'غير موزع ' + fmt(unassigned) : 'فوق الدخل ' + fmt(-unassigned)))}</span></h2>
+    <h2>الميزانية <span class="tag ${balanced ? '' : 'neutral'}">${!c.incomeKnown ? 'المدخول ما تسجّلش' : c.income <= 0 ? 'بلا دخل' : (balanced ? 'متوازنة' : (unassigned > 0 ? vT('غير موزع ','Non réparti ') + (masked() ? '••••' : fmt(unassigned)) : vT('فوق الدخل ','Au-dessus du revenu ') + (masked() ? '••••' : fmt(-unassigned))))}</span></h2>
     <div class="bar ${c.incomeKnown && unassigned < -0.5 ? 'over' : ''}"><i style="width:${barWidth(pctOf(c.assigned, c.income))}%"></i></div>
     <div class="row hint"><span>موزع ${fmt(c.assigned)} د.م${c.incomeKnown ? ` من ${fmt(c.income)} د.م` : ""}</span><span>${c.income > 0 ? pctOf(c.assigned, c.income) + '%' : ''}</span></div>
     <button class="btn ghost" style="margin-top:10px;padding:11px;font-size:13.5px" data-act="go-budget">وزع الميزانية ›</button>
@@ -1917,10 +1923,10 @@ function budgetHTML(){
   return `
   ${monthBarHTML(budgetMode === 'cats' ? vT('وزع الدخل على الأصناف','Répartir le revenu') : vT('مجموعات المصروف','Groupes de dépense'))}
   <section class="card" style="margin-top:0">
-    <h2>غير موزع <span class="tag ${balanced ? '' : (noIncome || c.unassigned > 0 ? 'neutral' : 'over')}">${!c.incomeKnown ? 'المدخول ما تسجّلش' : noIncome ? 'بلا دخل' : (balanced ? 'متوازنة' : (c.unassigned > 0 ? fmt(c.unassigned) + ' د.م' : 'فوق الدخل ' + fmt(-c.unassigned)))}</span></h2>
+    <h2>غير موزع <span class="tag ${balanced ? '' : (noIncome || c.unassigned > 0 ? 'neutral' : 'over')}">${!c.incomeKnown ? 'المدخول ما تسجّلش' : noIncome ? 'بلا دخل' : (balanced ? 'متوازنة' : (c.unassigned > 0 ? (masked() ? '••••' : fmt(c.unassigned)) + ' د.م' : 'فوق الدخل ' + fmt(-c.unassigned)))}</span></h2>
     <div class="bar ${c.incomeKnown && c.unassigned < -0.5 ? 'over' : ''}"><i style="width:${barWidth(p)}%"></i></div>
     <div class="row hint">
-      <span>${c.incomeKnown ? `مدخول ${fmt(c.income)} · ` : ""}موزع ${fmt(c.assigned)}</span>
+      <span>${c.incomeKnown ? `مدخول ${masked() ? '••••' : fmt(c.income)} · ` : ""}موزع ${masked() ? '••••' : fmt(c.assigned)}</span>
       <span>${c.incomeKnown ? `${c.income > 0 ? p : 0}%` : ""}</span>
     </div>
     <div class="hint" style="margin-top:8px">${balanced ? 'كل درهم عندو بلاصة. الشهر متوازن.' : (c.income <= 0 ? 'دخل لهاد الشهر باش توزعو.' : (c.unassigned > 0 ? 'باقي ' + fmt(c.unassigned) + ' د.م ما موزعينش.' : 'الحدود كتفوت الدخل بـ ' + fmt(-c.unassigned) + ' د.م.'))}</div>
@@ -2412,7 +2418,7 @@ function openSafeSheet(){
       <div class="linkrow"><span>− اللي صرفت</span><b class="num">${fmt(c.expense)}</b></div>
       <div class="linkrow"><span>= الرصيد</span><b class="num">${fmt(c.balance)}</b></div>
       <div class="linkrow"><span>− الادخار اللي عزلت</span><b class="num">${fmt(c.savings)}</b></div>
-      <div class="linkrow"><span>− التزامات مازال ما تخلصوش</span><b class="num">${fmt(c.committedBills)}</b></div>
+      <div class="linkrow"><span>− التزامات مازال ما تخلصوش</span><b class="num">${masked() ? '••••' : fmt(c.committedBills)}</b></div>
       <div class="linkrow" style="border-top:1px solid var(--line)"><span><b>المتاح للصرف</b></span><b class="num" style="color:var(--green2)">${fmt(c.safe)}</b></div>
     </div>
     <p class="hint" style="margin-top:12px">المتاح عمرو ما يفوت الرصيد. إلا كان سالب، معناها الالتزامات كتفوت اللي باقي ليك.</p>
