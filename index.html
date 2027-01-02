@@ -544,6 +544,17 @@ Object.assign(I18N, {
 });
 /* ===== EN: ترجمة إنجليزية لكل نص فرنسي فالتطبيق (501 مدخل) ===== */
 const EN = {
+'Plafond (DH)': 'Cap (DH)',
+'Plafond': 'Cap',
+"Un code d'un autre téléphone ?": 'A code from another phone?',
+'Montant visé (DH)': 'Target amount (DH)',
+'Dépensé ': 'Spent ',
+'Réparti ': 'Allocated ',
+'Aujourd’hui · dépense': 'Today · expense',
+"Aujourd'hui · dépense": 'Today · expense',
+'Aujourd’hui · revenu': 'Today · income',
+"Aujourd'hui · revenu": 'Today · income',
+'Vide': 'Empty',
 'سياسة الخصوصية': 'Privacy policy',
 "Aucun rappel. L'application te rappelle quand elle est ouverte.": 'No reminder. The app reminds you while it is open.',
 'Nouvel objectif': 'New goal',
@@ -1057,6 +1068,17 @@ const EN = {
 '− Épargne mise de côté': '− Savings set aside'
 };
 const EN_PAT = [
+  [/^(.+) · (janvier|février|mars|avril|mai|juin|juillet|août|septembre|octobre|novembre|décembre) (\d{4})$/, m => enOf(m[1]) + ' · ' + (EN[m[2]] || m[2]) + ' ' + m[3]],
+  [/^(.+) · (lundi|mardi|mercredi|jeudi|vendredi|samedi|dimanche)$/, m => enOf(m[1]) + ' · ' + (EN[m[2]] || m[2])],
+  [/^(janvier|février|mars|avril|mai|juin|juillet|août|septembre|octobre|novembre|décembre) (\d{4})$/, m => (EN[m[1]] || m[1]) + ' ' + m[2]],
+  [/^(Nécessaire|Utile|Habitude) (\d+)%$/, m => (EN[m[1]] || m[1]) + ' ' + m[2] + '%'],
+  [/^Dépensé (.+)$/, m => 'Spent ' + m[1]],
+  [/^Réparti (.+) sur (.+)$/, m => 'Allocated ' + m[1] + ' of ' + m[2]],
+  [/^tu dois (.+)$/, m => 'you owe ' + m[1]],
+  [/^Owed to you (.+) · tu dois (.+)$/, m => 'Owed to you ' + m[1] + ' · you owe ' + m[2]],
+  [/^Saisis le total reçu en (.+) pour calculer le solde\. Un autre revenu plus tard \? Enregistre-le séparément\.$/, m => 'Enter the total received in ' + (EN[(m[1]||'').split(' ')[0]] ? enOf(m[1]) : m[1]) + ' to compute the balance. Another income later? Record it separately.'],
+  [/^(\d{1,2}) (janvier|février|mars|avril|mai|juin|juillet|août|septembre|octobre|novembre|décembre) (\d{4})$/, m => (EN[m[2]] || m[2]) + ' ' + m[1] + ', ' + m[3]],
+  [/^(lundi|mardi|mercredi|jeudi|vendredi|samedi|dimanche) (\d{1,2})$/, m => (EN[m[1]] || m[1]) + ' ' + m[2]],
   [/^الباقي (.+) د\.م غير موزّعة\.$/, m => m[1] + ' DH left unallocated.'],
   [/^Reste (.+) د\.م ما موزعينش\.$/, m => m[1] + ' DH left unallocated.'],
   [/^Tu as (.+) DH mis de côté non répartis\. Reste par mois = reste ÷ nombre de mois\.$/, m => m[1] + ' DH set aside, not allocated. Left per month = remaining ÷ number of months.'],
@@ -1394,7 +1416,13 @@ function catOk(type, id){
 }
 function catById(type, id){
   const list = catsOf(type);
-  return list.find(c => c.id === id) || {id:'other', name:'أخرى', c:'#ecebe6', t:'#5f635c'};
+  const hit = list.find(c => c.id === id);
+  if (hit) return hit;
+  /* الأصناف المدمجة (food/rent/…) لازم تتلقى حتى إلا كان المستعمل عنده أصناف ديالو */
+  const base = (CATS[type] || []).find(c => c.id === id);
+  if (base) return base;
+  const other = (CATS[type] || []).find(c => c.id === (type === 'income' ? 'other_in' : 'other'));
+  return other || {id:'other', name:'أخرى', c:'#ecebe6', t:'#5f635c'};
 }
 function isCustomCat(type, id){ return ((CATX && CATX[type]) || []).some(c => c.id === id); }
 function dayLabel(dateStr){
@@ -3299,10 +3327,11 @@ function csvCell(v){ const t = String(v == null ? '' : v); return /[",\n]/.test(
 function backupCSV(){
   /* D11: العناوين و القيم كيتبعو اللغة — مستعمل فرنسي كيعطي هاد الملف لمحاسب */
   const L = (ar, fr) => vT(ar, fr);
-  const catName = c => { const cat = catById(c); return cat ? catLabel(cat) : String(c || ''); };
+  const catName = c => { const cat = catById('expense', c); return cat ? catLabel(cat) : String(c || ''); };
+  const catName2 = (t, c) => { const cat = catById(t === 'income' ? 'income' : 'expense', c); return cat ? catLabel(cat) : String(c || ''); };
   const rows = [[L('القسم','Section'), L('التاريخ','Date'), L('النوع','Type'), L('الاسم','Nom'), L('المبلغ','Montant'), L('ملاحظة','Note')]];
   state.movements.slice().sort((a,b) => (a.date||'').localeCompare(b.date||'')).forEach(m => {
-    rows.push([L('حركة','Opération'), m.date, m.type === 'income' ? L('مدخول','Revenu') : L('مصروف','Dépense'), catName(m.cat), m.amount, m.note || '']);
+    rows.push([L('حركة','Opération'), m.date, m.type === 'income' ? L('مدخول','Revenu') : L('مصروف','Dépense'), catName2(m.type, m.cat), m.amount, m.note || '']);
   });
   state.commitments.forEach(c => rows.push([L('التزام','Engagement'), c.startMonth || '', c.kind === 'installment' ? L('تقسيط ' + (c.months||1) + ' شهر', 'Échéance ' + (c.months||1) + ' mois') : L('كل شهر','Mensuel'), c.name, c.amount, L('نهار ','Jour ') + (c.day||1)]));
   (state.debts||[]).forEach(d => rows.push([L('دين','Dette'), d.date, d.dir === 'out' ? L('سلفت','Prêté') : L('تسلّفت','Emprunté'), d.name, d.amount, (d.settled ? L('تسدد','Réglée') : L('مفتوح','Ouverte')) + (d.note ? ' · ' + d.note : '')]));
