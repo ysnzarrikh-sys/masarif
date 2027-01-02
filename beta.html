@@ -423,6 +423,7 @@ const COUNTRIES = [
   { c:'KE', ar:'كينيا', fr:'Kenya', cur:'KES' }
 ];
 const LANG_KEY = 'masarif.lang';
+let LAST_SHEET_OPENER = null;
 let LANG = (function(){ const v = localStorage.getItem(LANG_KEY); return (v === 'fr' || v === 'en') ? v : 'ar'; })();
 const I18N = {"بيع":["بيع","Ventes"],"مصاريف":["مصاريف","Mes dépenses"],"ما يدخل، ما يخرج، وما تدخره":["ما يدخل، ما يخرج، وما تدخره","Entrées, sorties et épargne"],"المتاح للصرف دابا":["المتاح للصرف الآن","Disponible maintenant"],"؟":["؟","?"],"د.م":["د.م","DH"],"مدخول":["مدخول","Revenu"],"مصروف":["مصروف","Dépense"],"الرصيد":["الرصيد","Solde"],"نسخة احتياطية":["نسخة احتياطية","Sauvegarde"],"ما تصيفطت حتى نسخة":["لا توجد نسخة بعد","Aucune sauvegarde"],"البيانات فالهاتف فقط. إلا تبدل الهاتف ولا تمسح المتصفح كتمشي معاها.":["البيانات على الهاتف فقط. إذا غيّرت الهاتف أو حذفت بيانات المتصفح ضاعت معها.","Données sur le téléphone uniquement. Changer de téléphone ou vider le navigateur les efface."],"صيفط نسخة":["أرسل نسخة","Envoyer une copie"],"المصروف نهار بنهار":["المصروف يوماً بيوم","Dépenses jour par jour"],"كل عمود كيبين شحال تصرف فنهار واحد · أعلى نهار:":["كل عمود يبيّن مصروف يوم واحد · أعلى يوم:","Chaque colonne montre un jour · jour le plus élevé :"],"المبالغ حسب النهار":["المبالغ حسب اليوم","Montants par jour"],"الديون":["الديون","Dettes"],"التفاصيل ›":["التفاصيل ›","Détails ›"],"عند الناس عندك":["لك عند الناس","On te doit"],"عليك":["عليك","Tu dois"],"اليوم":["اليوم","Aujourd'hui"],"الشهر الجاري":["الشهر الجاري","Mois en cours"],"صرف اليوم":["صرف اليوم","Dépensé aujourd'hui"],"المعدل اليومي":["المعدل اليومي","Moyenne par jour"],"المتاح كل يوم":["المتاح كل يوم","Disponible par jour"],"مستحق ف 7 أيام":["مستحق خلال 7 أيام","Dû sous 7 jours"],"شوف الالتزامات كلها ›":["عرض كل الالتزامات ›","Voir tous les engagements ›"],"الادخار":["الادخار","Épargne"],"تعديل ›":["تعديل ›","Modifier ›"],"تعديل":["تعديل","Modifier"],"باقي":["الباقي","Reste"],"د.م ف الشهر":["د.م في الشهر","DH par mois"],"اللي كتعزل هاد الشهر · محسوب ف الالتزامات":["ما تعزله هذا الشهر · محسوب في الالتزامات","Mis de côté ce mois · compté dans les engagements"],"الميزانية":["الميزانية","Budget"],"ملاحظات":["ملاحظات","Notes"],"أكبر صنف هاد الشهر":["أكبر صنف هذا الشهر","Premier poste ce mois"],"المتاح كيكفي لـ":["المتاح يكفي لـ","Le disponible couvre"],"بالمعدل الحالي":["بالمعدل الحالي","Au rythme actuel"],"آخر الحركات":["آخر الحركات","Dernières opérations"],"شوف الكل ›":["عرض الكل ›","Tout voir ›"],"الشهر":["الشهر","Mois"],"الحركات":["الحركات","Opérations"],"الالتزامات":["الالتزامات","Engagements"],"الإعدادات":["الإعدادات","Réglages"],"الشهر السابق":["الشهر السابق","Mois précédent"],"الشهر التالي":["الشهر التالي","Mois suivant"],"كيفاش تحسب":["كيف يُحسب","Comment c'est calculé"],"إضافة حركة":["إضافة حركة","Ajouter une opération"],"صرفت":["صرفت","Dépensé"],"دخل":["دخل","Entré"],"اليوم · مدخول":["اليوم · مدخول","Aujourd'hui · revenu"],"وزع الدخل على الأصناف":["وزّع الدخل على الأصناف","Répartir le revenu"],"غير موزع":["غير موزّع","Non réparti"],"بالأصناف":["بالأصناف","Par catégorie"],"بالمجموعات":["بالمجموعات","Par groupes"],"حدود الأصناف":["حدود الأصناف","Limites par catégorie"],"الحد":["الحد","Limite"],"حد أكل وقضية":["حد الأكل والمؤونة","Limite alimentation"],"حد كرا":["حد الكراء","Limite loyer"],"حد ما وضو":["حد الماء والكهرباء","Limite eau et électricité"],"حد تليفون وإنترنت":["حد الهاتف والإنترنت","Limite téléphone et internet"],"حد نقل وبنزين":["حد النقل والوقود","Limite transport"],"حد صحة":["حد الصحة","Limite santé"],"حد تعليم":["حد التعليم","Limite éducation"],"حد ملابس":["حد الملابس","Limite vêtements"],"حد ترفيه":["حد الترفيه","Limite loisirs"],"حد أخرى":["حد أخرى","Limite autres"],"التزامات الشهر":["التزامات الشهر","Engagements du mois"],"مستحق":["مستحق","Dû"],"خلصت":["سدّدت","Payé"],"اللي مازال ما تخلصش كيتحسب من المتاح للصرف. ملي تدير ✓ كيتسجل مصروف ف الحركات.":["ما لم يُسدَّد يُخصم من المتاح للصرف. عند وضع ✓ يُسجّل مصروف في الحركات.","Ce qui reste dû est déduit du disponible. En cochant ✓ une dépense est enregistrée."],"الكل":["الكل","Tout"],"فاتورة متكررة":["فاتورة متكررة","Facture récurrente"],"قسط":["قسط","Mensualité"],"+ زيد التزام":["+ إضافة التزام","+ Ajouter un engagement"],"حذف الالتزام":["حذف الالتزام","Supprimer l'engagement"],"هدف الادخار":["هدف الادخار","Objectif d'épargne"],"حذف الهدف":["حذف الهدف","Supprimer l'objectif"],"التقدم كيتحسب من مجموع اللي عزلتيه ف الشهور. باقي لكل شهر = اللي باقي ÷ عدد الشهور.":["التقدم يُحسب من مجموع ما عزلته في الشهور. الباقي لكل شهر = الباقي ÷ عدد الشهور.","La progression vient du total mis de côté. Reste par mois = reste ÷ nombre de mois."],"مثلا: طوموبيل، سفر، احتياط":["مثال: سيارة، سفر، احتياط","Ex. : voiture, voyage, réserve"],"شحال بغيت تعزل هاد الشهر. كيتحسب من المتاح للصرف، و كيدخل ف هدف الادخار ديالك.":["كم تريد أن تعزل هذا الشهر. يُحسب من المتاح للصرف ويدخل في هدف الادخار.","Combien mettre de côté ce mois. Déduit du disponible et ajouté à l'objectif."],"الرصيد:":["الرصيد:","Solde :"],"· المتاح للصرف من بعد:":["· المتاح للصرف بعده:","· Disponible après :"],"مسح مبلغ الادخار":["مسح مبلغ الادخار","Effacer le montant"],"مبلغ الادخار":["مبلغ الادخار","Montant de l'épargne"],"الأشهر":["الأشهر","Mois"],"آخر ثلاثة أشهر و اللي قبلهم، للمقارنة.":["آخر ثلاثة أشهر وما قبلها، للمقارنة.","Les trois derniers mois et avant, pour comparer."],"دخر":["عزل","Épargné"],"كيفاش تحسب «المتاح للصرف»":["كيف يُحسب «المتاح للصرف»","Comment est calculé le disponible"],"نفس الحساب اللي كيغذي الميزانية و الالتزامات. ما كاين حتى رقم بوحدو.":["نفس الحساب الذي يغذّي الميزانية والالتزامات. لا يوجد رقم منفصل.","Le même calcul alimente budget et engagements. Aucun chiffre isolé."],"الدخل اللي دخل هاد الشهر":["الدخل الذي دخل هذا الشهر","Revenu du mois"],"− اللي صرفت":["− ما صرفته","− Dépensé"],"= الرصيد":["= الرصيد","= Solde"],"− الادخار اللي عزلت":["− الادخار المعزول","− Épargne mise de côté"],"− التزامات مازال ما تخلصوش":["− التزامات لم تُسدَّد","− Engagements non payés"],"المتاح للصرف":["المتاح للصرف","Disponible"],"المتاح عمرو ما يفوت الرصيد. إلا كان سالب، معناها الالتزامات كتفوت اللي باقي ليك.":["المتاح لا يتجاوز الرصيد. إذا كان سالباً فمعناه أن الالتزامات تفوق الباقي.","Le disponible ne dépasse pas le solde. Négatif signifie que les engagements dépassent le reste."],"خلّص":["سدّد","Régler"],"حذف":["حذف","Supprimer"],"رجّع":["تراجع","Annuler"],"سلفت فلوس":["أقرضت مالاً","J'ai prêté"],"تسلّفت فلوس":["استلفت مالاً","J'ai emprunté"],"شكون":["مَن","Qui"],"زيد الدين":["إضافة الدين","Ajouter la dette"],"مثلا: حسن، خالتي":["مثال: حسن، خالتي","Ex. : Hassan, ma tante"],"مثلا: للدوا":["مثال: للدواء","Ex. : médicaments"],"الإيميل ديالك (للنسخة)":["بريدك الإلكتروني (للنسخة)","Ton e-mail (pour la copie)"],"ذكّرني كل أسبوع":["ذكّرني كل أسبوع","Me rappeler chaque semaine"],"مشعل":["مُشعَل","Activé"],"طافي":["مُطفأ","Désactivé"],"صيفط النسخة (إيميل / واتساب)":["أرسل النسخة (بريد / واتساب)","Envoyer la copie (e-mail / WhatsApp)"],"نزّل النسخة (JSON + CSV)":["تنزيل النسخة (JSON + CSV)","Télécharger (JSON + CSV)"],"نسخة احتياطية (إيميل / ملف)":["نسخة احتياطية (بريد / ملف)","Sauvegarde (e-mail / fichier)"],"JSON + CSV · تصيفطها للايميل ولا واتساب":["JSON + CSV · أرسلها بالبريد أو واتساب","JSON + CSV · envoi par e-mail ou WhatsApp"],"استيراد نسخة":["استيراد نسخة","Importer une copie"],"كيعوض البيانات اللي كاينة دابا":["يستبدل البيانات الحالية","Remplace les données actuelles"],"الديون و السلف":["الديون والسلف","Dettes et prêts"],"عند الناس عندك و اللي عليك":["لك عند الناس وما عليك","Ce qu'on te doit et ce que tu dois"],"الخصوصية":["الخصوصية","Confidentialité"],"حذف كل البيانات من هاد الهاتف":["حذف كل البيانات من هذا الهاتف","Effacer toutes les données"],"مصاريف · النسخة 1.0":["مصاريف · الإصدار 1.0","Mes dépenses · version 1.0"],"حركة جديدة":["حركة جديدة","Nouvelle opération"],"ملاحظة (اختياري)":["ملاحظة (اختياري)","Note (facultatif)"],"التاريخ":["التاريخ","Date"],"حفظ":["حفظ","Enregistrer"],"سد":["إغلاق","Fermer"],"المبلغ":["المبلغ","Montant"],"المبلغ (د.م)":["المبلغ (د.م)","Montant (DH)"],"مثلا: قضية السوق":["مثال: مشتريات السوق","Ex. : courses"],"التزام جديد":["التزام جديد","Nouvel engagement"],"الاسم":["الاسم","Nom"],"نهار الشهر":["يوم الشهر","Jour du mois"],"بدا من شهر":["البداية من شهر","À partir de"],"عدد الشهور":["عدد الشهور","Nombre de mois"],"كرا، إنترنت، قسط…":["كراء، إنترنت، قسط…","Loyer, internet, mensualité…"],"حتى شهر":["حتى شهر","Jusqu'au mois"],"الادخار الشهري":["الادخار الشهري","Épargne mensuelle"],"كيتحسب من المتاح للصرف":["يُحسب من المتاح للصرف","Déduit du disponible"],"ما كاين حتى نسخة":["لا توجد نسخة","Aucune sauvegarde"],"أكل وقضية":["الأكل والمؤونة","Alimentation"],"كرا":["الكراء","Loyer"],"ما وضو":["الماء والكهرباء","Eau et électricité"],"تليفون وإنترنت":["الهاتف والإنترنت","Téléphone et internet"],"نقل وبنزين":["النقل والوقود","Transport"],"صحة":["الصحة","Santé"],"تعليم":["التعليم","Éducation"],"ملابس":["الملابس","Vêtements"],"ترفيه":["الترفيه","Loisirs"],"أخرى":["أخرى","Autres"],"راتب":["راتب","Salaire"],"عمل حر":["عمل حر","Indépendant"],"فواتير ثابتة":["فواتير ثابتة","Factures fixes"],"مصاريف مناسباتية":["مصاريف مناسباتية","Dépenses d'occasion"],"مصاريف اليومية":["مصاريف يومية","Dépenses quotidiennes"],"يناير":["يناير","janvier"],"فبراير":["فبراير","février"],"مارس":["مارس","mars"],"أبريل":["أبريل","avril"],"ماي":["مايو","mai"],"يونيو":["يونيو","juin"],"يوليوز":["يوليوز","juillet"],"غشت":["غشت","août"],"شتنبر":["شتنبر","septembre"],"أكتوبر":["أكتوبر","octobre"],"نونبر":["نونبر","novembre"],"دجنبر":["دجنبر","décembre"],"الأحد":["الأحد","dimanche"],"الاثنين":["الاثنين","lundi"],"الثلاثاء":["الثلاثاء","mardi"],"الأربعاء":["الأربعاء","mercredi"],"الخميس":["الخميس","jeudi"],"الجمعة":["الجمعة","vendredi"],"السبت":["السبت","samedi"],"أمس":["أمس","hier"],"شهر مكتمل":["شهر مكتمل","Mois terminé"],"شهر جاي":["شهر قادم","Mois à venir"],"ما تسجّل حتى مصروف فهاد الشهر.":["لم تُسجَّل أي مصروف هذا الشهر.","Aucune dépense ce mois."],"ما عندكش هدف محدد":["لا يوجد هدف محدد","Aucun objectif défini"],"حدد مبلغ و تاريخ و نتبعو معاك":["حدّد المبلغ والتاريخ ونتابعه معك","Fixez un montant et une date"],"حدد هدف الادخار":["حدّد هدف الادخار","Définir l'objectif"],"بلا هدف":["بلا هدف","Sans objectif"],"شوف":["عرض","Voir"],"اللغة":["اللغة","Langue"],"العملة":["العملة","Devise"],"تغيير العملة لا يحوّل الأرقام القديمة: كل حركة تحتفظ بعملتها، والمجاميع تُحسب لكل عملة وحدها.":["تغيير العملة لا يحوّل الأرقام القديمة: كل حركة تحتفظ بعملتها، والمجاميع تُحسب لكل عملة وحدها.","Changer de devise ne convertit pas les anciens montants : chaque opération garde sa devise et les totaux sont calculés par devise."],"تصنيف الإنفاق":["تصنيف الإنفاق","Répartition des dépenses"],"ضروري":["ضروري","Nécessaire"],"مفيد":["مفيد","Utile"],"عادة":["عادة","Habitude"],"حدّد لكل صنف: ضروري، مفيد، أو عادة. التقرير الشهري يبيّن كم يأخذ كل نوع.":["حدّد لكل صنف: ضروري، مفيد، أو عادة. التقرير الشهري يبيّن كم يأخذ كل نوع.","Choisis pour chaque poste : nécessaire, utile ou habitude. Le rapport mensuel montre la part de chacun."],"الكلفة":["الكلفة","Coût"],"الفائدة السنوية % (اختياري)":["الفائدة السنوية % (اختياري)","Taux annuel % (facultatif)"],"عدد الأشهر (اختياري)":["عدد الأشهر (اختياري)","Nombre de mois (facultatif)"],"القسط الشهري (اختياري)":["القسط الشهري (اختياري)","Mensualité (facultatif)"],"صافي الثروة":["صافي الثروة","Valeur nette"],"أصول":["أصول","Actifs"],"التزامات":["التزامات","Passifs"],"الصافي":["الصافي","Net"],"أصل جديد":["أصل جديد","Nouvel actif"],"القيمة (د.م)":["القيمة (د.م)","Valeur (DH)"],"إضافة أصل":["إضافة أصل","Ajouter un actif"],"اكتب اسم الأصل":["اكتب اسم الأصل","Saisis le nom de l\u2019actif"],"اكتب قيمة صحيحة":["اكتب قيمة صحيحة","Saisis une valeur valide"],"أُضيف الأصل":["أُضيف الأصل","Actif ajouté"],"ما تملكه ناقص ما عليك. الالتزامات = ديون عليك مفتوحة + باقي الأقساط.":["ما تملكه ناقص ما عليك. الالتزامات = ديون عليك مفتوحة + باقي الأقساط.","Ce que tu possèdes moins ce que tu dois. Passifs = dettes ouvertes + échéances restantes."],"عن الشهر الماضي":["عن الشهر الماضي","vs mois dernier"],"ثُبّت رقم هذا الشهر":["ثُبّت رقم هذا الشهر","Figer le chiffre du mois"],"يأخذ":["يأخذ","Coûte"],"يعيد":["يعيد","Rapporte"],"رقم الاستقلال المالي":["رقم الاستقلال المالي","Nombre d\u2019indépendance"],"مصاريفك السنوية":["مصاريفك السنوية","Dépenses annuelles"],"محسوب على متوسط آخر 3 أشهر. ليس وعداً، بل رقم مرجعي.":["محسوب على متوسط آخر 3 أشهر. ليس وعداً، بل رقم مرجعي.","Calculé sur la moyenne des 3 derniers mois. Un repère, pas une promesse."],"في السنة":["في السنة","par an"],"التسريبات":["التسريبات","Fuites"],"التفاصيل ›":["التفاصيل ›","Détails ›"],"في السنة":["في السنة","par an"],"السقف الأسبوعي":["السقف الأسبوعي","Plafond hebdomadaire"],"سقف مصاريف الأسبوع":["سقف مصاريف الأسبوع","Plafond hebdo"],"بلا سقف":["بلا سقف","Sans plafond"],"تجاوزت السقف":["تجاوزت السقف","Plafond dépassé"],"سقف للمصاريف اليومية في الأسبوع. صفر يعني بلا سقف.":["سقف للمصاريف اليومية في الأسبوع. صفر يعني بلا سقف.","Plafond des dépenses quotidiennes par semaine. Zéro = sans plafond."],"صندوق الطوارئ":["صندوق الطوارئ","Fonds d\u2019urgence"],"الأصناف الأساسية ›":["الأصناف الأساسية ›","Catégories essentielles ›"],"المصاريف الأساسية":["المصاريف الأساسية","Dépenses essentielles"],"3 أشهر (بداية)":["3 أشهر (بداية)","3 mois (départ)"],"6 أشهر (طمأنينة)":["6 أشهر (طمأنينة)","6 mois (sérénité)"],"جمعت":["جمعت","Épargné"],"اختر الأصناف التي لا يمكن تأجيلها. صندوق الطوارئ يُحسب منها.":["اختر الأصناف التي لا يمكن تأجيلها. صندوق الطوارئ يُحسب منها.","Choisis les postes non reportables. Le fonds d\u2019urgence en est calculé."],"الاقتطاع قبل الإنفاق":["الاقتطاع قبل الإنفاق","Prélèvement avant dépense"],"حوّلت المبلغ":["حوّلت المبلغ","Virement fait"],"لم يصمد":["لم يصمد","Non tenu"],"الصمود":["الصمود","Régularité"],"من 3 أشهر متتالية":["من 3 أشهر متتالية","sur 3 mois d\u2019affilée"],"ارفع النسبة":["ارفع النسبة","Augmenter le taux"],"اقتطع هذا الشهر ✓":["اقتطعت هذا الشهر ✓","Prélevé ce mois ✓"],"سجّل الدخل أولاً":["سجّل الدخل أولاً","Saisis d\u2019abord le revenu"],"إخفاء المبالغ كلها":["إخفاء المبالغ كلها","Masquer tous les montants"],"للي كتوري التليفون لناس":["لمن يُظهر الهاتف للآخرين","Pour montrer le téléphone"],"المبالغ مخفية":["المبالغ مخفية","Montants masqués"],"المبالغ ظاهرة":["المبالغ ظاهرة","Montants visibles"],"إخفاء الرصيد":["إخفاء الرصيد","Masquer le solde"],"العربية":["العربية","Arabe"],"الفرنسية":["الفرنسية","Français"],"كل الحركات كتتسجل ف هاد الهاتف فقط، ف ذاكرة المتصفح. ما كاين حتى حساب، حتى سيرفر، حتى تتبع، و التطبيق ما كيديرش أي اتصال بالإنترنت، حتى باش يجيب خط ولا صورة.":["كل الحركات تُسجَّل على هذا الهاتف فقط، في ذاكرة المتصفح. لا يوجد حساب ولا سيرفر ولا تتبع، والتطبيق لا يقوم بأي اتصال بالإنترنت.","Toutes les opérations sont enregistrées sur ce téléphone, dans le navigateur. Aucun compte, aucun serveur, aucun suivi, et l'application ne se connecte jamais à internet."],"إلا مسحت بيانات المتصفح ولا بدلت الهاتف، البيانات كتمشي معاها. لهذا صدّر نسخة من وقت لوقت.":["إذا حذفت بيانات المتصفح أو غيّرت الهاتف، تضيع البيانات معها. لذلك صدّر نسخة من وقت لآخر.","Si tu vides les données du navigateur ou changes de téléphone, les données disparaissent. Exporte une copie de temps en temps."],"النسخة فيها كلشي: الحركات، الميزانية، الالتزامات، الديون، الادخار و الهدف. كتتصيفط بالإيميل ولا واتساب من التيليفون، و الداتا كتبقى فالهاتف.":["النسخة تحتوي على كل شيء: الحركات، الميزانية، الالتزامات، الديون، الادخار والهدف. تُرسَل بالبريد أو واتساب من الهاتف، والبيانات تبقى على الهاتف.","La copie contient tout : opérations, budget, engagements, dettes, épargne et objectif. Envoi par e-mail ou WhatsApp depuis le téléphone ; les données restent sur l'appareil."],"د.م. الديون ما كتدخلش ف حساب الشهر.":["د.م. الديون لا تدخل في حساب الشهر.","DH. Les dettes n'entrent pas dans le calcul du mois."],"مشعل · ما تصيفطت حتى نسخة":["مُشعَل · لم تُرسل أي نسخة","Activé · aucune copie envoyée"],"غير موزع":["غير موزّع","Non réparti"],"وزع الميزانية ›":["وزّع الميزانية ›","Répartir le budget ›"],"ترفيه · قهوة":["الترفيه · قهوة","Loisirs · café"],"نقل وبنزين · قهوة":["النقل والوقود · قهوة","Transport · café"],"أكل وقضية · 28% من المصروف":["الأكل والمؤونة · 28% من المصروف","Alimentation · 28% des dépenses"],"حتى يونيو 2027":["حتى يونيو 2027","Jusqu'à juin 2027"],"شحال هو المدخول ديالك هاد الشهر؟":["كم هو دخلك هذا الشهر؟","Quel est ton revenu ce mois ?"],"ما كاين حتى حركة هاد الشهر":["لا توجد أي حركة هذا الشهر","Aucune opération ce mois"],"المدخول ديال هاد الشهر":["دخل هذا الشهر","Revenu du mois"],"ما كاين حتى التزام":["لا يوجد أي التزام","Aucun engagement"],"ما كاين حتى دين":["لا توجد أي دين","Aucune dette"],"ما كاين حتى نسخة":["لا توجد نسخة","Aucune sauvegarde"],"ما كاينش تعديل":["لا تعديل","Lecture seule"],"سجّل المدخول":["سجّل المدخول","Saisir le revenu"],"ما عنديش دخل هاد الشهر":["ما عنديش دخل هاد الشهر","Pas de revenu ce mois"],"المصروف المسجّل":["المصروف المسجّل","Dépense enregistrée"],"المدخول ما تسجّلش":["المدخول ما تسجّلش","Revenu non saisi"],"بلا دخل":["بلا دخل","Sans revenu"],"متوازنة":["متوازنة","Équilibré"],"زيد الكرا، الفاتورة، ولا أي قسط كيتكرر كل شهر":["زيد الكرا، الفاتورة، ولا أي قسط كيتكرر كل شهر","Loyer, facture ou toute mensualité récurrente"],"ما كاين حتى التزام":["ما كاين حتى التزام","Aucun engagement"],"كل درهم عندو بلاصة. الشهر متوازن.":["كل درهم عندو بلاصة. الشهر متوازن.","Chaque dirham a sa place. Mois équilibré."],"دخل لهاد الشهر باش توزعو.":["دخل لهاد الشهر باش توزعو.","Saisis le revenu du mois pour le répartir."],"موزع":["موزّع","Réparti"],"غير موزع":["غير موزّع","Non réparti"]};
 Object.assign(I18N, {
@@ -1351,9 +1352,12 @@ function restoreStatic(){
 function setLang(l){
   LANG = (l === 'fr' || l === 'en') ? l : 'ar';
   try{ localStorage.setItem(LANG_KEY, LANG); }catch(e){}
+  const reopen = (typeof LAST_SHEET_OPENER === 'function') ? LAST_SHEET_OPENER : null;
   captureOriginals();
   restoreStatic();
-  closeSheet(); render();
+  closeSheet(true); render();
+  /* الفورم المفتوح كيتبنى وقت الفتح — كنعاودو نحلوه باش ياخد اللغة الجديدة */
+  if(reopen){ try{ setTimeout(() => { try{ reopen(); }catch(e){} }, 0); }catch(e){} }
   toast(LANG === 'en' ? 'Language: English' : (LANG === 'fr' ? 'Langue : français' : 'اللغة: العربية'));
 }
 
@@ -1994,7 +1998,7 @@ function emergencyInfo(){
   const t3 = base * 3, t6 = base * 6;
   return { base, saved, t3, t6, pct3: t3 > 0 ? Math.min(100, Math.round((saved / t3) * 100)) : 0, pct6: t6 > 0 ? Math.min(100, Math.round((saved / t6) * 100)) : 0 };
 }
-function openEssentials(){
+function openEssentials(){ LAST_SHEET_OPENER = function(){ try{ openEssentials(); }catch(e){} };
   const rows = CATS.expense.map(c => `
     <div class="linkrow" data-act="ess-toggle" data-id="${c.id}" style="border-top:0">
       <span>${esc(c.name)}</span>
@@ -2055,7 +2059,7 @@ function leakList(){
     .sort((a, b) => b.annual - a.annual);
 }
 function leaksTotal(){ return leakList().reduce((a, b) => a + b.annual, 0); }
-function openLeaks(){
+function openLeaks(){ LAST_SHEET_OPENER = function(){ try{ openLeaks(); }catch(e){} };
   const list = leakList();
   const rows = list.map(l => `
     <div class="linkrow" style="border-top:0">
@@ -2106,7 +2110,7 @@ function capHTML(){
     <div class="bar" style="margin-top:8px"><i style="width:${pct}%;${over ? 'background:var(--red)' : ''}"></i></div>
   </section>`;
 }
-function openWeekCap(){
+function openWeekCap(){ LAST_SHEET_OPENER = function(){ try{ openWeekCap(); }catch(e){} };
   openSheet(`
     <div class="handle"></div>
     <h3>السقف الأسبوعي</h3>
@@ -2158,7 +2162,7 @@ function snapNetWorth(){
   save(); render();
   toast(vT('ثُبّت رقم هذا الشهر','Figer le chiffre de ce mois'));
 }
-function openNetWorth(){
+function openNetWorth(){ LAST_SHEET_OPENER = function(){ try{ openNetWorth(); }catch(e){} };
   const nw = netWorth();
   const prev = nwSnapshot(addMonth(curMonthKey(), -1));
   const rows = assetsList().map(a => `
@@ -2240,7 +2244,7 @@ function setCls(id, v){
   clsMap()[id] = v;
   save(); openCls(); render();
 }
-function openCls(){
+function openCls(){ LAST_SHEET_OPENER = function(){ try{ openCls(); }catch(e){} };
   const rows = CATS.expense.map(c => `
     <div class="linkrow" style="border-top:0;flex-wrap:wrap;gap:6px">
       <span style="flex:1">${esc(c.name)}</span>
@@ -2295,7 +2299,7 @@ function pickSheetHTML(title, ph, rows){
     '<div class="picklist">' + rows.join('') + '</div>' +
     '<div class="empty" id="pickEmpty" style="display:none">' + vT('لا توجد نتيجة', 'Aucun résultat', 'No results') + '</div>';
 }
-function openInfoSheet(kind){
+function openInfoSheet(kind){ LAST_SHEET_OPENER = function(){ try{ openInfoSheet(kind); }catch(e){} };
   const fr = LANG === 'fr';
   const help = LANG === 'en' ? `<p class="hint">Record your income and spending: each operation takes 5 seconds. The Budget tab shows where the money goes, and the available amount stays exact.</p>
     <p class="hint">Your data stays on this phone. Export a copy from time to time (Data → Backup copy), otherwise clearing the browser erases it.</p>
@@ -2318,7 +2322,7 @@ function openInfoSheet(kind){
   openSheet(`<div class="handle"></div><h3>${kind === 'help' ? (fr ? 'Aide' : 'مساعدة') : (fr ? 'Confidentialité' : 'سياسة الخصوصية')}</h3>${kind === 'help' ? help : priv}`);
 }
 
-function openCountrySheet(){
+function openCountrySheet(){ LAST_SHEET_OPENER = function(){ try{ openCountrySheet(); }catch(e){} };
   const rows = COUNTRIES.map(c => {
     const on = c.c === countryInfo().c;
     return '<button class="pickrow' + (on ? ' on' : '') + '" data-act="set-country" data-val="' + c.c + '" data-q="' + esc(c.ar + ' ' + c.fr + ' ' + c.c + ' ' + c.cur) + '">' +
@@ -2326,7 +2330,7 @@ function openCountrySheet(){
   });
   openSheet(pickSheetHTML(LANG === 'fr' ? 'Pays' : 'البلد', LANG === 'fr' ? 'Chercher un pays…' : 'ابحث عن بلد…', rows));
 }
-function openCurrencySheet(){
+function openCurrencySheet(){ LAST_SHEET_OPENER = function(){ try{ openCurrencySheet(); }catch(e){} };
   const rows = Object.keys(CUR).map(k => {
     const on = k === curCode();
     const main = curName(k);
@@ -2336,11 +2340,11 @@ function openCurrencySheet(){
   });
   openSheet(pickSheetHTML(LANG === 'fr' ? 'Devise' : 'العملة', LANG === 'fr' ? 'Chercher une devise…' : 'ابحث عن عملة…', rows));
 }
-function openLangSheet(){
+function openLangSheet(){ LAST_SHEET_OPENER = function(){ try{ openLangSheet(); }catch(e){} };
   const rows = [
     '<button class="pickrow' + (LANG === 'ar' ? ' on' : '') + '" data-act="set-lang" data-val="ar" data-q="العربية arabe ar"><b>العربية</b><small>AR</small></button>',
-    '<button class="pickrow' + (LANG === 'fr' ? ' on' : '') + '" data-act="set-lang" data-val="fr" data-q="Français française فرنسية fr"><b>Français</b><small>FR</small></button>',
-    '<button class="pickrow' + (LANG === 'en' ? ' on' : '') + '" data-act="set-lang" data-val="en" data-q="English anglais إنجليزية en"><b>English</b><small>EN</small></button>'
+    '<button class="pickrow' + (LANG === 'fr' ? ' on' : '') + '" data-act="set-lang" data-val="fr" data-q="Français française فرنسية fr"><b>' + (LANG === 'ar' ? 'الفرنسية' : 'Français') + '</b><small>FR</small></button>',
+    '<button class="pickrow' + (LANG === 'en' ? ' on' : '') + '" data-act="set-lang" data-val="en" data-q="English anglais إنجليزية en"><b>' + (LANG === 'ar' ? 'الإنجليزية' : 'English') + '</b><small>EN</small></button>'
   ];
   openSheet(pickSheetHTML(LANG === 'en' ? 'Language' : (LANG === 'fr' ? 'Langue' : 'اللغة'), LANG === 'en' ? 'Search…' : (LANG === 'fr' ? 'Chercher…' : 'ابحث…'), rows));
 }
@@ -2702,6 +2706,7 @@ function settingsHTML(){
       <span class="row" style="gap:8px">
         <button class="btn ${LANG === 'ar' ? 'primary' : 'ghost'}" style="padding:6px 10px;font-size:12px" data-act="lang-ar">العربية</button>
         <button class="btn ${LANG === 'fr' ? 'primary' : 'ghost'}" style="padding:6px 10px;font-size:12px" data-act="lang-fr">Français</button>
+        <button class="btn ${LANG === 'en' ? 'primary' : 'ghost'}" style="padding:6px 10px;font-size:12px" data-act="lang-en">English</button>
       </span>
     </div>
     ${row('country-sheet', T('البلد', 'Pays'), T('كيضبط العملة و تنسيق الأرقام ديال بلدك', 'Règle la devise et le format des nombres de ton pays'), `<span class="muted" style="font-size:12px">${esc(LANG === 'fr' ? countryInfo().fr : countryInfo().ar)}</span>`)}
@@ -2750,7 +2755,8 @@ function openSheet(html){
   sheetEl.classList.add('on');
   backdropEl.classList.add('on');
 }
-function closeSheet(){
+function closeSheet(keepOpener){
+  if(!keepOpener) LAST_SHEET_OPENER = null;
   sheetEl.classList.remove('on');
   backdropEl.classList.remove('on');
   draft = null;
@@ -2763,7 +2769,7 @@ function defaultDate(){
   const [y,m] = curMonth.split('-').map(Number);
   return `${y}-${pad2(m)}-${pad2(Math.min(new Date().getDate(), daysInMonth(curMonth)))}`;
 }
-function openAddSheet(id){
+function openAddSheet(id){ LAST_SHEET_OPENER = function(){ try{ openAddSheet(id); }catch(e){} };
   const m = id ? state.movements.find(x => x.id === id) : null;
   draft = m
     ? { id:m.id, type:m.type, cat:m.cat, amount:m.amount, note:m.note || '', date:m.date, cur:m.cur || curCode() }
@@ -2796,7 +2802,7 @@ function openAddSheet(id){
   if(!m) setTimeout(() => { const el = document.getElementById('fAmount'); if(el) el.focus(); }, 180);
 }
 
-function openMonthsSheet(){
+function openMonthsSheet(){ LAST_SHEET_OPENER = function(){ try{ openMonthsSheet(); }catch(e){} };
   const months = [];
   for(let i = 0; i < 6; i++) months.push(addMonth(curMonthKey(), -i));
   if(months.indexOf(curMonth) === -1) months.unshift(curMonth);
@@ -2821,7 +2827,7 @@ function openMonthsSheet(){
   `);
 }
 
-function openSavingsSheet(){
+function openSavingsSheet(){ LAST_SHEET_OPENER = function(){ try{ openSavingsSheet(); }catch(e){} };
   const c = calc(curMonth);
   openSheet(`
     <div class="handle"></div>
@@ -2838,7 +2844,7 @@ function openSavingsSheet(){
   setTimeout(() => { const el = document.getElementById('fSav'); if(el) el.focus(); }, 180);
 }
 
-function openGoalSheet(id){
+function openGoalSheet(id){ LAST_SHEET_OPENER = function(){ try{ openGoalSheet(id); }catch(e){} };
   const g = id ? goalsList().find(x => x.id === id) : null;
   const free = goalFree() + (g ? (Number(g.saved) || 0) : 0);
   openSheet(`
@@ -2873,7 +2879,7 @@ function shopCardHTML(){
     </div>
   </section>`;
 }
-function openShopSheet(){
+function openShopSheet(){ LAST_SHEET_OPENER = function(){ try{ openShopSheet(); }catch(e){} };
   const items = shopItems();
   const pend = items.filter(x => !x.done), done = items.filter(x => x.done);
   const row = x => `<div class="linkrow" style="border-top:0;padding:8px 0">
@@ -2965,7 +2971,7 @@ function checkShopReminder(){
   }catch(e){}
 }
 
-function openCatsSheet(){
+function openCatsSheet(){ LAST_SHEET_OPENER = function(){ try{ openCatsSheet(); }catch(e){} };
   const row = (c, type) => `<div class="linkrow" style="border-top:0;padding:9px 0">
       <span class="row" style="gap:9px"><span class="badge" style="background:${c.c};color:${c.t};width:26px;height:26px;font-size:12px">${esc(String(catLabel(c)).trim()[0] || '•')}</span><b style="font-size:14px">${esc(catLabel(c))}</b></span>
       <span class="row" style="gap:6px">
@@ -2985,13 +2991,13 @@ function openCatsSheet(){
     <button class="btn ghost" style="margin:8px 0 4px" data-act="cat-new" data-type="income">${vT('+ صنف مدخول جديد','+ Nouveau poste de revenu')}</button>
   `);
 }
-function openCatSheet(id, type){
+function openCatSheet(id, type){ LAST_SHEET_OPENER = function(){ try{ openCatSheet(id, type); }catch(e){} };
   const c = id ? catById(type, id) : null;
   catDraft = c ? { id: c.id, type: type, name: c.name, c: c.c, t: c.t } : { id: null, type: type, name: '', c: CAT_PAL[0].c, t: CAT_PAL[0].t };
   openSheet(`
     <div class="handle"></div>
     <h3>${c ? 'تعديل صنف' : 'صنف جديد'}</h3>
-    <label class="field"><small>اسم الصنف</small><input id="catName" maxlength="24" value="${esc(catDraft.name)}" placeholder="مثلا: قهوة، دوا، سفر"></label>
+    <label class="field"><small>اسم الصنف</small><input id="catName" maxlength="24" value="${esc(catDraft.name)}" placeholder="${vT('مثلا: قهوة، دوا، سفر', 'Ex. : café, médicaments, voyage', 'e.g. coffee, medicine, travel')}"></label>
     <div class="field"><small>اللون</small>
       <div class="row" style="gap:8px;flex-wrap:wrap;padding-top:4px">
         ${CAT_PAL.map((p, i) => `<button data-act="cat-color" data-i="${i}" aria-label="اللون ${i + 1}" style="width:30px;height:30px;border-radius:50%;background:${p.c};border:2px solid ${p.c === catDraft.c && p.t === catDraft.t ? p.t : 'transparent'}"></button>`).join('')}
@@ -3041,7 +3047,7 @@ function deleteCat(id, type){
   toast(vT('تحذف الصنف','Supprimer la catégorie'));
 }
 
-function openCommitSheet(id){
+function openCommitSheet(id){ LAST_SHEET_OPENER = function(){ try{ openCommitSheet(id); }catch(e){} };
   const c0 = id ? state.commitments.find(x => x.id === id) : null;
   draft = c0
     ? { id:c0.id, name:c0.name, amount:c0.amount, day:c0.day, cat:c0.cat, kind:c0.kind, holds:c0.holds || 'liability', startMonth:c0.startMonth, months:c0.months }
@@ -3075,7 +3081,7 @@ function openCommitSheet(id){
   setTimeout(() => { const el = document.getElementById('cName'); if(el) el.focus(); }, 180);
 }
 
-function openSafeSheet(){
+function openSafeSheet(){ LAST_SHEET_OPENER = function(){ try{ openSafeSheet(); }catch(e){} };
   const c = calc(curMonth);
   openSheet(`
     <div class="handle"></div>
@@ -3221,7 +3227,7 @@ function debtCost(d){
 }
 function debtPaid(d){ return Math.round(((d && d.pays) || []).reduce((a, p) => a + Number(p.amount || 0), 0) * 100) / 100; }
 function debtLeft(d){ return Math.max(0, Math.round((Number(d.amount || 0) - debtPaid(d)) * 100) / 100); }
-function openPayForm(id){
+function openPayForm(id){ LAST_SHEET_OPENER = function(){ try{ openPayForm(id); }catch(e){} };
   const d = state.debts.find(x => x.id === id);
   if(!d) return;
   const left = debtLeft(d);
@@ -3387,7 +3393,7 @@ function backupJSON(){ return JSON.stringify({ app:'masarif', version:2, exporte
 function csvCell(v){ const t = String(v == null ? '' : v); return /[",\n]/.test(t) ? '"' + t.replace(/"/g,'""') + '"' : t; }
 function backupCSV(){
   /* D11: العناوين و القيم كيتبعو اللغة — مستعمل فرنسي كيعطي هاد الملف لمحاسب */
-  const L = (ar, fr) => vT(ar, fr);
+  const L = (ar, fr, en) => vT(ar, fr, en);
   const catName = c => { const cat = catById('expense', c); return cat ? catLabel(cat) : String(c || ''); };
   const catName2 = (t, c) => { const cat = catById(t === 'income' ? 'income' : 'expense', c); return cat ? catLabel(cat) : String(c || ''); };
   const rows = [[L('القسم','Section'), L('التاريخ','Date'), L('النوع','Type'), L('الاسم','Nom'), L('المبلغ','Montant'), L('ملاحظة','Note')]];
@@ -3395,7 +3401,7 @@ function backupCSV(){
     rows.push([L('حركة','Opération'), m.date, m.type === 'income' ? L('مدخول','Revenu') : L('مصروف','Dépense'), catName2(m.type, m.cat), m.amount, m.note || '']);
   });
   state.commitments.forEach(c => rows.push([L('التزام','Engagement'), c.startMonth || '', c.kind === 'installment' ? L('تقسيط ' + (c.months||1) + ' شهر', 'Échéance ' + (c.months||1) + ' mois') : L('كل شهر','Mensuel'), c.name, c.amount, L('نهار ','Jour ') + (c.day||1)]));
-  (state.debts||[]).forEach(d => rows.push([L('دين','Dette'), d.date, d.dir === 'out' ? L('سلفت','Prêté') : L('تسلّفت','Emprunté'), d.name, d.amount, (d.settled ? L('تسدد','Réglée') : L('مفتوح','Ouverte')) + (d.note ? ' · ' + d.note : '')]));
+  (state.debts||[]).forEach(d => rows.push([L('دين','Dette','Debt'), d.date, d.dir === 'out' ? L('سلفت','Prêté','Lent') : L('تسلّفت','Emprunté','Borrowed'), d.name, d.amount, (d.settled ? L('تسدد','Réglée','Settled') : L('مفتوح','Ouverte','Open')) + (d.note ? ' · ' + d.note : '')]));
   Object.keys(state.budgets || {}).forEach(k => Object.keys(state.budgets[k]).forEach(cid => {
     rows.push([L('ميزانية','Budget'), k, L('حد','Limite'), catName(cid), state.budgets[k][cid], '']);
   }));
@@ -3641,6 +3647,9 @@ document.addEventListener('click', (e) => {
   }
 
   const act = e.target.closest('[data-act]');
+  if(act && /-sheet$|^ss-|^go-|^cat-|^add-|^pay-|^del-|^goal-|^months$|^networth$|^leaks$|^essentials$|^safeinfo$|^backup$|^import$|^lang-/.test(String(act.dataset.act||''))){
+    LAST_SHEET_OPENER = function(){ try{ act.click(); }catch(e){} };
+  }
   if(act){
     const a = act.dataset.act;
     if(a === 'months') openMonthsSheet();
@@ -3713,6 +3722,7 @@ document.addEventListener('click', (e) => {
     else if(a === 'toggle-hide-all') toggleHideAll();
     else if(a === 'lang-ar') setLang('ar');
     else if(a === 'lang-fr') setLang('fr');
+    else if(a === 'lang-en') setLang('en');
     else if(a === 'backup') openBackupSheet();
     else if(a === 'backup-share'){ saveBackupEmail(); shareBackup(); }
     else if(a === 'backup-dl'){ saveBackupEmail(); downloadBackup(); }
@@ -3928,7 +3938,7 @@ function ssLeave(expired){
   toast(expired ? ssT('انتهت الجلسة، عاود دخول المساحة', 'Session expirée, reconnecte-toi') : ssT('خرجت من المساحة المشتركة', 'Tu as quitté l\'espace partagé'));
 }
 
-function ssOpenDelete(){
+function ssOpenDelete(){ LAST_SHEET_OPENER = function(){ try{ ssOpenDelete(); }catch(e){} };
   ssModal(`<h2 style="font-size:17px;margin:0 0 6px;color:var(--red)">${ssT('حذف المساحة', 'Supprimer l\'espace')}</h2>
     <p class="muted" style="font-size:13px">${ssT('هادشي كيمسح المساحة و الأعضاء و كل الحركات و الديون ديالها، بلا رجعة. كتب اسم المساحة و الكود باش تأكد.', 'Cette action supprime l\'espace, ses membres, toutes ses opérations et dettes, sans retour. Saisis le nom de l\'espace et le code pour confirmer.')}</p>
     ${ssField('ssDelName', ssT('اسم المساحة', 'Nom de l\'espace'), 'text', '')}
@@ -3993,7 +4003,7 @@ function ssField(id, label, type, val, extra){
   return `<label style="display:block;margin-top:10px;font-size:13px;font-weight:600">${label}
     <input id="${id}" type="${type || 'text'}" value="${esc(val || '')}" ${extra || ''} style="display:block;width:100%;margin-top:5px;padding:11px 12px;border:1px solid var(--line,#e2e6e4);border-radius:12px;font-size:16px;background:var(--bg,#fff)"></label>`;
 }
-function ssOpenCreate(){
+function ssOpenCreate(){ LAST_SHEET_OPENER = function(){ try{ ssOpenCreate(); }catch(e){} };
   ssModal(`<h2 style="font-size:17px;margin:0 0 4px">${ssT('إنشاء مساحة مشتركة', 'Créer un espace partagé')}</h2>
     <p class="muted" style="font-size:12.5px">${ssT('الكود كيتصيفط للشريك مع الرابط. الإيميل غير للتعريف، ما كيتصيفط ليه والو.', 'Le code est envoyé au partenaire avec le lien. L\'e-mail sert juste de repère, rien ne lui est envoyé.')}</p>
     ${ssField('ssName', ssT('اسم المساحة', 'Nom de l\'espace'), 'text', ssT('مصاريف الدار', 'Dépenses maison'))}
@@ -4061,7 +4071,7 @@ function ssShareLink(pin){
   const msg = ssT('مساحة مشتركة فـمصاريف: ', 'Espace partagé dans Mes dépenses : ') + ssLink() + (pin ? ssT(' · الكود: ', ' · Code : ') + pin : '');
   return shareOrCopy(msg, ssT('تصيفط الرابط', 'Lien partagé'), ssT('تلغى الإرسال', 'Envoi annulé'));
 }
-function ssOpenJoin(){
+function ssOpenJoin(){ LAST_SHEET_OPENER = function(){ try{ ssOpenJoin(); }catch(e){} };
   const pre = new URLSearchParams(location.search).get('ss') || '';
   const prePin = new URLSearchParams(location.search).get('pin') || '';
   ssModal(`<h2 style="font-size:17px;margin:0 0 4px">${ssT('الانضمام لمساحة', 'Rejoindre un espace')}</h2>
