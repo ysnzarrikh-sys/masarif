@@ -361,8 +361,10 @@ const CUR = {
 /* البلدان: المغرب أولاً، و بلا «الصحراء الغربية» (قاعدة ثابتة) */
 const COUNTRY_EN = {MA:'Morocco',DZ:'Algeria',TN:'Tunisia',LY:'Libya',MR:'Mauritania',EG:'Egypt',SA:'Saudi Arabia',AE:'United Arab Emirates',QA:'Qatar',KW:'Kuwait',BH:'Bahrain',OM:'Oman',JO:'Jordan',TR:'Türkiye',FR:'France',ES:'Spain',PT:'Portugal',IT:'Italy',DE:'Germany',BE:'Belgium',NL:'Netherlands',IE:'Ireland',AT:'Austria',GR:'Greece',FI:'Finland',LU:'Luxembourg',CY:'Cyprus',MT:'Malta',GB:'United Kingdom',CH:'Switzerland',SE:'Sweden',NO:'Norway',DK:'Denmark',PL:'Poland',CZ:'Czechia',HU:'Hungary',RO:'Romania',RU:'Russia',US:'United States',CA:'Canada',MX:'Mexico',BR:'Brazil',AR:'Argentina',CN:'China',JP:'Japan',KR:'South Korea',IN:'India',PK:'Pakistan',ID:'Indonesia',MY:'Malaysia',SG:'Singapore',HK:'Hong Kong',AU:'Australia',NZ:'New Zealand',ZA:'South Africa',NG:'Nigeria',KE:'Kenya'};
 const CUR_EN = {LYD:'Libyan dinar',MRU:'Mauritanian ouguiya',KRW:'South Korean won',MAD:'Moroccan dirham',EUR:'Euro',USD:'US dollar',GBP:'Pound sterling',CHF:'Swiss franc',CAD:'Canadian dollar',AED:'UAE dirham',SAR:'Saudi riyal',QAR:'Qatari riyal',KWD:'Kuwaiti dinar',BHD:'Bahraini dinar',OMR:'Omani rial',JOD:'Jordanian dinar',EGP:'Egyptian pound',TRY:'Turkish lira',TND:'Tunisian dinar',DZD:'Algerian dinar',CNY:'Chinese yuan',JPY:'Japanese yen',INR:'Indian rupee',PKR:'Pakistani rupee',IDR:'Indonesian rupiah',MYR:'Malaysian ringgit',SGD:'Singapore dollar',HKD:'Hong Kong dollar',AUD:'Australian dollar',NZD:'New Zealand dollar',ZAR:'South African rand',NGN:'Nigerian naira',KES:'Kenyan shilling',BRL:'Brazilian real',MXN:'Mexican peso',ARS:'Argentine peso',RUB:'Russian ruble',SEK:'Swedish krona',NOK:'Norwegian krone',DKK:'Danish krone',PLN:'Polish zloty',CZK:'Czech koruna',HUF:'Hungarian forint',RON:'Romanian leu'};
-function countryName(c){ if(!c) return ''; return LANG === 'ar' ? c.ar : (LANG === 'en' ? (COUNTRY_EN[c.c] || c.fr) : c.fr); }
-function curName(code){ const c = CUR[code] || CUR.MAD; return LANG === 'ar' ? c.name : (LANG === 'en' ? (CUR_EN[code] || c.nameFr) : (c.nameFr || c.name)); }
+const COUNTRY_ES = {'Morocco':'Marruecos','Algeria':'Argelia','Tunisia':'Túnez','Libya':'Libia','Mauritania':'Mauritania','Egypt':'Egipto','Saudi Arabia':'Arabia Saudí','United Arab Emirates':'Emiratos Árabes Unidos','Qatar':'Catar','Kuwait':'Kuwait','Bahrain':'Baréin','Oman':'Omán','Jordan':'Jordania','Türkiye':'Turquía','France':'Francia','Spain':'España','Portugal':'Portugal','Italy':'Italia','Germany':'Alemania','Belgium':'Bélgica','Netherlands':'Países Bajos','Ireland':'Irlanda','Austria':'Austria','Greece':'Grecia','Finland':'Finlandia','Luxembourg':'Luxemburgo','Cyprus':'Chipre','Malta':'Malta','United Kingdom':'Reino Unido','Switzerland':'Suiza','Sweden':'Suecia','Norway':'Noruega','Denmark':'Dinamarca','Poland':'Polonia','Czechia':'Chequia','Hungary':'Hungría','Romania':'Rumanía','Russia':'Rusia','United States':'Estados Unidos','Canada':'Canadá','Mexico':'México','Brazil':'Brasil','Argentina':'Argentina','China':'China','Japan':'Japón','South Korea':'Corea del Sur','India':'India','Pakistan':'Pakistán','Indonesia':'Indonesia','Malaysia':'Malasia','Singapore':'Singapur','Hong Kong':'Hong Kong','Australia':'Australia','New Zealand':'Nueva Zelanda','South Africa':'Sudáfrica','Nigeria':'Nigeria','Kenya':'Kenia'};
+const CUR_ES = {'Moroccan dirham':'dírham marroquí','Euro':'euro','US dollar':'dólar estadounidense','Pound sterling':'libra esterlina','Swiss franc':'franco suizo','Canadian dollar':'dólar canadiense','UAE dirham':'dírham emiratí','Saudi riyal':'riyal saudí','Qatari riyal':'riyal catarí','Kuwaiti dinar':'dinar kuwaití','Bahraini dinar':'dinar bareiní','Omani rial':'rial omaní','Jordanian dinar':'dinar jordano','Egyptian pound':'libra egipcia','Turkish lira':'lira turca','Czech koruna':'corona checa','Swedish krona':'corona sueca','Norwegian krone':'corona noruega','Danish krone':'corona danesa','Polish zloty':'zloty polaco','Hungarian forint':'forinto húngaro','Romanian leu':'leu rumano','Russian ruble':'rublo ruso','Chinese yuan':'yuan chino','Japanese yen':'yen japonés','Indian rupee':'rupia india','Australian dollar':'dólar australiano','New Zealand dollar':'dólar neozelandés','Brazilian real':'real brasileño','Mexican peso':'peso mexicano','Argentine peso':'peso argentino','South African rand':'rand sudafricano','Nigerian naira':'naira nigeriana','Kenyan shilling':'chelín keniano','Hong Kong dollar':'dólar de Hong Kong','Singapore dollar':'dólar de Singapur','Malaysian ringgit':'ringit malasio','Indonesian rupiah':'rupia indonesia','Pakistani rupee':'rupia paquistaní','Israeli shekel':'séquel israelí','Tunisian dinar':'dinar tunecino','Algerian dinar':'dinar argelino','Libyan dinar':'dinar libio','Mauritanian ouguiya':'uguiya mauritana','South Korean won':'won surcoreano'};
+function countryName(c){ if(!c) return ''; if(LANG === 'ar') return c.ar; if(LANG === 'fr') return c.fr; const en = COUNTRY_EN[c.c] || c.fr; return LANG === 'es' ? (COUNTRY_ES[en] || en) : en; }
+function curName(code){ const c = CUR[code] || CUR.MAD; if(LANG === 'ar') return c.name; if(LANG === 'fr') return (c.nameFr || c.name); const en = CUR_EN[code] || c.nameFr; return LANG === 'es' ? (CUR_ES[en] || en) : en; }
 const COUNTRIES = [
   { c:'MA', ar:'المغرب', fr:'Maroc', en:'Morocco', cur:'MAD' },
   { c:'DZ', ar:'الجزائر', fr:'Algérie', cur:'DZD' },
@@ -424,7 +426,7 @@ const COUNTRIES = [
 ];
 const LANG_KEY = 'masarif.lang';
 let LAST_SHEET_OPENER = null;
-let LANG = (function(){ const v = localStorage.getItem(LANG_KEY); return (v === 'fr' || v === 'en') ? v : 'ar'; })();
+let LANG = (function(){ const v = localStorage.getItem(LANG_KEY); return (v === 'fr' || v === 'en' || v === 'es') ? v : 'ar'; })();
 const I18N = {"بيع":["بيع","Ventes"],"مصاريف":["مصاريف","Mes dépenses"],"ما يدخل، ما يخرج، وما تدخره":["ما يدخل، ما يخرج، وما تدخره","Entrées, sorties et épargne"],"المتاح للصرف دابا":["المتاح للصرف الآن","Disponible maintenant"],"؟":["؟","?"],"د.م":["د.م","DH"],"مدخول":["مدخول","Revenu"],"مصروف":["مصروف","Dépense"],"الرصيد":["الرصيد","Solde"],"نسخة احتياطية":["نسخة احتياطية","Sauvegarde"],"ما تصيفطت حتى نسخة":["لا توجد نسخة بعد","Aucune sauvegarde"],"البيانات فالهاتف فقط. إلا تبدل الهاتف ولا تمسح المتصفح كتمشي معاها.":["البيانات على الهاتف فقط. إذا غيّرت الهاتف أو حذفت بيانات المتصفح ضاعت معها.","Données sur le téléphone uniquement. Changer de téléphone ou vider le navigateur les efface."],"صيفط نسخة":["أرسل نسخة","Envoyer une copie"],"المصروف نهار بنهار":["المصروف يوماً بيوم","Dépenses jour par jour"],"كل عمود كيبين شحال تصرف فنهار واحد · أعلى نهار:":["كل عمود يبيّن مصروف يوم واحد · أعلى يوم:","Chaque colonne montre un jour · jour le plus élevé :"],"المبالغ حسب النهار":["المبالغ حسب اليوم","Montants par jour"],"الديون":["الديون","Dettes"],"التفاصيل ›":["التفاصيل ›","Détails ›"],"عند الناس عندك":["لك عند الناس","On te doit"],"عليك":["عليك","Tu dois"],"اليوم":["اليوم","Aujourd'hui"],"الشهر الجاري":["الشهر الجاري","Mois en cours"],"صرف اليوم":["صرف اليوم","Dépensé aujourd'hui"],"المعدل اليومي":["المعدل اليومي","Moyenne par jour"],"المتاح كل يوم":["المتاح كل يوم","Disponible par jour"],"مستحق ف 7 أيام":["مستحق خلال 7 أيام","Dû sous 7 jours"],"شوف الالتزامات كلها ›":["عرض كل الالتزامات ›","Voir tous les engagements ›"],"الادخار":["الادخار","Épargne"],"تعديل ›":["تعديل ›","Modifier ›"],"تعديل":["تعديل","Modifier"],"باقي":["الباقي","Reste"],"د.م ف الشهر":["د.م في الشهر","DH par mois"],"اللي كتعزل هاد الشهر · محسوب ف الالتزامات":["ما تعزله هذا الشهر · محسوب في الالتزامات","Mis de côté ce mois · compté dans les engagements"],"الميزانية":["الميزانية","Budget"],"ملاحظات":["ملاحظات","Notes"],"أكبر صنف هاد الشهر":["أكبر صنف هذا الشهر","Premier poste ce mois"],"المتاح كيكفي لـ":["المتاح يكفي لـ","Le disponible couvre"],"بالمعدل الحالي":["بالمعدل الحالي","Au rythme actuel"],"آخر الحركات":["آخر الحركات","Dernières opérations"],"شوف الكل ›":["عرض الكل ›","Tout voir ›"],"الشهر":["الشهر","Mois"],"الحركات":["الحركات","Opérations"],"الالتزامات":["الالتزامات","Engagements"],"الإعدادات":["الإعدادات","Réglages"],"الشهر السابق":["الشهر السابق","Mois précédent"],"الشهر التالي":["الشهر التالي","Mois suivant"],"كيفاش تحسب":["كيف يُحسب","Comment c'est calculé"],"إضافة حركة":["إضافة حركة","Ajouter une opération"],"صرفت":["صرفت","Dépensé"],"دخل":["دخل","Entré"],"اليوم · مدخول":["اليوم · مدخول","Aujourd'hui · revenu"],"وزع الدخل على الأصناف":["وزّع الدخل على الأصناف","Répartir le revenu"],"غير موزع":["غير موزّع","Non réparti"],"بالأصناف":["بالأصناف","Par catégorie"],"بالمجموعات":["بالمجموعات","Par groupes"],"حدود الأصناف":["حدود الأصناف","Limites par catégorie"],"الحد":["الحد","Limite"],"حد أكل وقضية":["حد الأكل والمؤونة","Limite alimentation"],"حد كرا":["حد الكراء","Limite loyer"],"حد ما وضو":["حد الماء والكهرباء","Limite eau et électricité"],"حد تليفون وإنترنت":["حد الهاتف والإنترنت","Limite téléphone et internet"],"حد نقل وبنزين":["حد النقل والوقود","Limite transport"],"حد صحة":["حد الصحة","Limite santé"],"حد تعليم":["حد التعليم","Limite éducation"],"حد ملابس":["حد الملابس","Limite vêtements"],"حد ترفيه":["حد الترفيه","Limite loisirs"],"حد أخرى":["حد أخرى","Limite autres"],"التزامات الشهر":["التزامات الشهر","Engagements du mois"],"مستحق":["مستحق","Dû"],"خلصت":["سدّدت","Payé"],"اللي مازال ما تخلصش كيتحسب من المتاح للصرف. ملي تدير ✓ كيتسجل مصروف ف الحركات.":["ما لم يُسدَّد يُخصم من المتاح للصرف. عند وضع ✓ يُسجّل مصروف في الحركات.","Ce qui reste dû est déduit du disponible. En cochant ✓ une dépense est enregistrée."],"الكل":["الكل","Tout"],"فاتورة متكررة":["فاتورة متكررة","Facture récurrente"],"قسط":["قسط","Mensualité"],"+ زيد التزام":["+ إضافة التزام","+ Ajouter un engagement"],"حذف الالتزام":["حذف الالتزام","Supprimer l'engagement"],"هدف الادخار":["هدف الادخار","Objectif d'épargne"],"حذف الهدف":["حذف الهدف","Supprimer l'objectif"],"التقدم كيتحسب من مجموع اللي عزلتيه ف الشهور. باقي لكل شهر = اللي باقي ÷ عدد الشهور.":["التقدم يُحسب من مجموع ما عزلته في الشهور. الباقي لكل شهر = الباقي ÷ عدد الشهور.","La progression vient du total mis de côté. Reste par mois = reste ÷ nombre de mois."],"مثلا: طوموبيل، سفر، احتياط":["مثال: سيارة، سفر، احتياط","Ex. : voiture, voyage, réserve"],"شحال بغيت تعزل هاد الشهر. كيتحسب من المتاح للصرف، و كيدخل ف هدف الادخار ديالك.":["كم تريد أن تعزل هذا الشهر. يُحسب من المتاح للصرف ويدخل في هدف الادخار.","Combien mettre de côté ce mois. Déduit du disponible et ajouté à l'objectif."],"الرصيد:":["الرصيد:","Solde :"],"· المتاح للصرف من بعد:":["· المتاح للصرف بعده:","· Disponible après :"],"مسح مبلغ الادخار":["مسح مبلغ الادخار","Effacer le montant"],"مبلغ الادخار":["مبلغ الادخار","Montant de l'épargne"],"الأشهر":["الأشهر","Mois"],"آخر ثلاثة أشهر و اللي قبلهم، للمقارنة.":["آخر ثلاثة أشهر وما قبلها، للمقارنة.","Les trois derniers mois et avant, pour comparer."],"دخر":["عزل","Épargné"],"كيفاش تحسب «المتاح للصرف»":["كيف يُحسب «المتاح للصرف»","Comment est calculé le disponible"],"نفس الحساب اللي كيغذي الميزانية و الالتزامات. ما كاين حتى رقم بوحدو.":["نفس الحساب الذي يغذّي الميزانية والالتزامات. لا يوجد رقم منفصل.","Le même calcul alimente budget et engagements. Aucun chiffre isolé."],"الدخل اللي دخل هاد الشهر":["الدخل الذي دخل هذا الشهر","Revenu du mois"],"− اللي صرفت":["− ما صرفته","− Dépensé"],"= الرصيد":["= الرصيد","= Solde"],"− الادخار اللي عزلت":["− الادخار المعزول","− Épargne mise de côté"],"− التزامات مازال ما تخلصوش":["− التزامات لم تُسدَّد","− Engagements non payés"],"المتاح للصرف":["المتاح للصرف","Disponible"],"المتاح عمرو ما يفوت الرصيد. إلا كان سالب، معناها الالتزامات كتفوت اللي باقي ليك.":["المتاح لا يتجاوز الرصيد. إذا كان سالباً فمعناه أن الالتزامات تفوق الباقي.","Le disponible ne dépasse pas le solde. Négatif signifie que les engagements dépassent le reste."],"خلّص":["سدّد","Régler"],"حذف":["حذف","Supprimer"],"رجّع":["تراجع","Annuler"],"سلفت فلوس":["أقرضت مالاً","J'ai prêté"],"تسلّفت فلوس":["استلفت مالاً","J'ai emprunté"],"شكون":["مَن","Qui"],"زيد الدين":["إضافة الدين","Ajouter la dette"],"مثلا: حسن، خالتي":["مثال: حسن، خالتي","Ex. : Hassan, ma tante"],"مثلا: للدوا":["مثال: للدواء","Ex. : médicaments"],"الإيميل ديالك (للنسخة)":["بريدك الإلكتروني (للنسخة)","Ton e-mail (pour la copie)"],"ذكّرني كل أسبوع":["ذكّرني كل أسبوع","Me rappeler chaque semaine"],"مشعل":["مُشعَل","Activé"],"طافي":["مُطفأ","Désactivé"],"صيفط النسخة (إيميل / واتساب)":["أرسل النسخة (بريد / واتساب)","Envoyer la copie (e-mail / WhatsApp)"],"نزّل النسخة (JSON + CSV)":["تنزيل النسخة (JSON + CSV)","Télécharger (JSON + CSV)"],"نسخة احتياطية (إيميل / ملف)":["نسخة احتياطية (بريد / ملف)","Sauvegarde (e-mail / fichier)"],"JSON + CSV · تصيفطها للايميل ولا واتساب":["JSON + CSV · أرسلها بالبريد أو واتساب","JSON + CSV · envoi par e-mail ou WhatsApp"],"استيراد نسخة":["استيراد نسخة","Importer une copie"],"كيعوض البيانات اللي كاينة دابا":["يستبدل البيانات الحالية","Remplace les données actuelles"],"الديون و السلف":["الديون والسلف","Dettes et prêts"],"عند الناس عندك و اللي عليك":["لك عند الناس وما عليك","Ce qu'on te doit et ce que tu dois"],"الخصوصية":["الخصوصية","Confidentialité"],"حذف كل البيانات من هاد الهاتف":["حذف كل البيانات من هذا الهاتف","Effacer toutes les données"],"مصاريف · النسخة 1.0":["مصاريف · الإصدار 1.0","Mes dépenses · version 1.0"],"حركة جديدة":["حركة جديدة","Nouvelle opération"],"ملاحظة (اختياري)":["ملاحظة (اختياري)","Note (facultatif)"],"التاريخ":["التاريخ","Date"],"حفظ":["حفظ","Enregistrer"],"سد":["إغلاق","Fermer"],"المبلغ":["المبلغ","Montant"],"المبلغ (د.م)":["المبلغ (د.م)","Montant (DH)"],"مثلا: قضية السوق":["مثال: مشتريات السوق","Ex. : courses"],"التزام جديد":["التزام جديد","Nouvel engagement"],"الاسم":["الاسم","Nom"],"نهار الشهر":["يوم الشهر","Jour du mois"],"بدا من شهر":["البداية من شهر","À partir de"],"عدد الشهور":["عدد الشهور","Nombre de mois"],"كرا، إنترنت، قسط…":["كراء، إنترنت، قسط…","Loyer, internet, mensualité…"],"حتى شهر":["حتى شهر","Jusqu'au mois"],"الادخار الشهري":["الادخار الشهري","Épargne mensuelle"],"كيتحسب من المتاح للصرف":["يُحسب من المتاح للصرف","Déduit du disponible"],"ما كاين حتى نسخة":["لا توجد نسخة","Aucune sauvegarde"],"أكل وقضية":["الأكل والمؤونة","Alimentation"],"كرا":["الكراء","Loyer"],"ما وضو":["الماء والكهرباء","Eau et électricité"],"تليفون وإنترنت":["الهاتف والإنترنت","Téléphone et internet"],"نقل وبنزين":["النقل والوقود","Transport"],"صحة":["الصحة","Santé"],"تعليم":["التعليم","Éducation"],"ملابس":["الملابس","Vêtements"],"ترفيه":["الترفيه","Loisirs"],"أخرى":["أخرى","Autres"],"راتب":["راتب","Salaire"],"عمل حر":["عمل حر","Indépendant"],"فواتير ثابتة":["فواتير ثابتة","Factures fixes"],"مصاريف مناسباتية":["مصاريف مناسباتية","Dépenses d'occasion"],"مصاريف اليومية":["مصاريف يومية","Dépenses quotidiennes"],"يناير":["يناير","janvier"],"فبراير":["فبراير","février"],"مارس":["مارس","mars"],"أبريل":["أبريل","avril"],"ماي":["مايو","mai"],"يونيو":["يونيو","juin"],"يوليوز":["يوليوز","juillet"],"غشت":["غشت","août"],"شتنبر":["شتنبر","septembre"],"أكتوبر":["أكتوبر","octobre"],"نونبر":["نونبر","novembre"],"دجنبر":["دجنبر","décembre"],"الأحد":["الأحد","dimanche"],"الاثنين":["الاثنين","lundi"],"الثلاثاء":["الثلاثاء","mardi"],"الأربعاء":["الأربعاء","mercredi"],"الخميس":["الخميس","jeudi"],"الجمعة":["الجمعة","vendredi"],"السبت":["السبت","samedi"],"أمس":["أمس","hier"],"شهر مكتمل":["شهر مكتمل","Mois terminé"],"شهر جاي":["شهر قادم","Mois à venir"],"ما تسجّل حتى مصروف فهاد الشهر.":["لم تُسجَّل أي مصروف هذا الشهر.","Aucune dépense ce mois."],"ما عندكش هدف محدد":["لا يوجد هدف محدد","Aucun objectif défini"],"حدد مبلغ و تاريخ و نتبعو معاك":["حدّد المبلغ والتاريخ ونتابعه معك","Fixez un montant et une date"],"حدد هدف الادخار":["حدّد هدف الادخار","Définir l'objectif"],"بلا هدف":["بلا هدف","Sans objectif"],"شوف":["عرض","Voir"],"اللغة":["اللغة","Langue"],"العملة":["العملة","Devise"],"تغيير العملة لا يحوّل الأرقام القديمة: كل حركة تحتفظ بعملتها، والمجاميع تُحسب لكل عملة وحدها.":["تغيير العملة لا يحوّل الأرقام القديمة: كل حركة تحتفظ بعملتها، والمجاميع تُحسب لكل عملة وحدها.","Changer de devise ne convertit pas les anciens montants : chaque opération garde sa devise et les totaux sont calculés par devise."],"تصنيف الإنفاق":["تصنيف الإنفاق","Répartition des dépenses"],"ضروري":["ضروري","Nécessaire"],"مفيد":["مفيد","Utile"],"عادة":["عادة","Habitude"],"حدّد لكل صنف: ضروري، مفيد، أو عادة. التقرير الشهري يبيّن كم يأخذ كل نوع.":["حدّد لكل صنف: ضروري، مفيد، أو عادة. التقرير الشهري يبيّن كم يأخذ كل نوع.","Choisis pour chaque poste : nécessaire, utile ou habitude. Le rapport mensuel montre la part de chacun."],"الكلفة":["الكلفة","Coût"],"الفائدة السنوية % (اختياري)":["الفائدة السنوية % (اختياري)","Taux annuel % (facultatif)"],"عدد الأشهر (اختياري)":["عدد الأشهر (اختياري)","Nombre de mois (facultatif)"],"القسط الشهري (اختياري)":["القسط الشهري (اختياري)","Mensualité (facultatif)"],"صافي الثروة":["صافي الثروة","Valeur nette"],"أصول":["أصول","Actifs"],"التزامات":["التزامات","Passifs"],"الصافي":["الصافي","Net"],"أصل جديد":["أصل جديد","Nouvel actif"],"القيمة (د.م)":["القيمة (د.م)","Valeur (DH)"],"إضافة أصل":["إضافة أصل","Ajouter un actif"],"اكتب اسم الأصل":["اكتب اسم الأصل","Saisis le nom de l\u2019actif"],"اكتب قيمة صحيحة":["اكتب قيمة صحيحة","Saisis une valeur valide"],"أُضيف الأصل":["أُضيف الأصل","Actif ajouté"],"ما تملكه ناقص ما عليك. الالتزامات = ديون عليك مفتوحة + باقي الأقساط.":["ما تملكه ناقص ما عليك. الالتزامات = ديون عليك مفتوحة + باقي الأقساط.","Ce que tu possèdes moins ce que tu dois. Passifs = dettes ouvertes + échéances restantes."],"عن الشهر الماضي":["عن الشهر الماضي","vs mois dernier"],"ثُبّت رقم هذا الشهر":["ثُبّت رقم هذا الشهر","Figer le chiffre du mois"],"يأخذ":["يأخذ","Coûte"],"يعيد":["يعيد","Rapporte"],"رقم الاستقلال المالي":["رقم الاستقلال المالي","Nombre d\u2019indépendance"],"مصاريفك السنوية":["مصاريفك السنوية","Dépenses annuelles"],"محسوب على متوسط آخر 3 أشهر. ليس وعداً، بل رقم مرجعي.":["محسوب على متوسط آخر 3 أشهر. ليس وعداً، بل رقم مرجعي.","Calculé sur la moyenne des 3 derniers mois. Un repère, pas une promesse."],"في السنة":["في السنة","par an"],"التسريبات":["التسريبات","Fuites"],"التفاصيل ›":["التفاصيل ›","Détails ›"],"في السنة":["في السنة","par an"],"السقف الأسبوعي":["السقف الأسبوعي","Plafond hebdomadaire"],"سقف مصاريف الأسبوع":["سقف مصاريف الأسبوع","Plafond hebdo"],"بلا سقف":["بلا سقف","Sans plafond"],"تجاوزت السقف":["تجاوزت السقف","Plafond dépassé"],"سقف للمصاريف اليومية في الأسبوع. صفر يعني بلا سقف.":["سقف للمصاريف اليومية في الأسبوع. صفر يعني بلا سقف.","Plafond des dépenses quotidiennes par semaine. Zéro = sans plafond."],"صندوق الطوارئ":["صندوق الطوارئ","Fonds d\u2019urgence"],"الأصناف الأساسية ›":["الأصناف الأساسية ›","Catégories essentielles ›"],"المصاريف الأساسية":["المصاريف الأساسية","Dépenses essentielles"],"3 أشهر (بداية)":["3 أشهر (بداية)","3 mois (départ)"],"6 أشهر (طمأنينة)":["6 أشهر (طمأنينة)","6 mois (sérénité)"],"جمعت":["جمعت","Épargné"],"اختر الأصناف التي لا يمكن تأجيلها. صندوق الطوارئ يُحسب منها.":["اختر الأصناف التي لا يمكن تأجيلها. صندوق الطوارئ يُحسب منها.","Choisis les postes non reportables. Le fonds d\u2019urgence en est calculé."],"الاقتطاع قبل الإنفاق":["الاقتطاع قبل الإنفاق","Prélèvement avant dépense"],"حوّلت المبلغ":["حوّلت المبلغ","Virement fait"],"لم يصمد":["لم يصمد","Non tenu"],"الصمود":["الصمود","Régularité"],"من 3 أشهر متتالية":["من 3 أشهر متتالية","sur 3 mois d\u2019affilée"],"ارفع النسبة":["ارفع النسبة","Augmenter le taux"],"اقتطع هذا الشهر ✓":["اقتطعت هذا الشهر ✓","Prélevé ce mois ✓"],"سجّل الدخل أولاً":["سجّل الدخل أولاً","Saisis d\u2019abord le revenu"],"إخفاء المبالغ كلها":["إخفاء المبالغ كلها","Masquer tous les montants"],"للي كتوري التليفون لناس":["لمن يُظهر الهاتف للآخرين","Pour montrer le téléphone"],"المبالغ مخفية":["المبالغ مخفية","Montants masqués"],"المبالغ ظاهرة":["المبالغ ظاهرة","Montants visibles"],"إخفاء الرصيد":["إخفاء الرصيد","Masquer le solde"],"العربية":["العربية","Arabe"],"الفرنسية":["الفرنسية","Français"],"كل الحركات كتتسجل ف هاد الهاتف فقط، ف ذاكرة المتصفح. ما كاين حتى حساب، حتى سيرفر، حتى تتبع، و التطبيق ما كيديرش أي اتصال بالإنترنت، حتى باش يجيب خط ولا صورة.":["كل الحركات تُسجَّل على هذا الهاتف فقط، في ذاكرة المتصفح. لا يوجد حساب ولا سيرفر ولا تتبع، والتطبيق لا يقوم بأي اتصال بالإنترنت.","Toutes les opérations sont enregistrées sur ce téléphone, dans le navigateur. Aucun compte, aucun serveur, aucun suivi, et l'application ne se connecte jamais à internet."],"إلا مسحت بيانات المتصفح ولا بدلت الهاتف، البيانات كتمشي معاها. لهذا صدّر نسخة من وقت لوقت.":["إذا حذفت بيانات المتصفح أو غيّرت الهاتف، تضيع البيانات معها. لذلك صدّر نسخة من وقت لآخر.","Si tu vides les données du navigateur ou changes de téléphone, les données disparaissent. Exporte une copie de temps en temps."],"النسخة فيها كلشي: الحركات، الميزانية، الالتزامات، الديون، الادخار و الهدف. كتتصيفط بالإيميل ولا واتساب من التيليفون، و الداتا كتبقى فالهاتف.":["النسخة تحتوي على كل شيء: الحركات، الميزانية، الالتزامات، الديون، الادخار والهدف. تُرسَل بالبريد أو واتساب من الهاتف، والبيانات تبقى على الهاتف.","La copie contient tout : opérations, budget, engagements, dettes, épargne et objectif. Envoi par e-mail ou WhatsApp depuis le téléphone ; les données restent sur l'appareil."],"د.م. الديون ما كتدخلش ف حساب الشهر.":["د.م. الديون لا تدخل في حساب الشهر.","DH. Les dettes n'entrent pas dans le calcul du mois."],"مشعل · ما تصيفطت حتى نسخة":["مُشعَل · لم تُرسل أي نسخة","Activé · aucune copie envoyée"],"غير موزع":["غير موزّع","Non réparti"],"وزع الميزانية ›":["وزّع الميزانية ›","Répartir le budget ›"],"ترفيه · قهوة":["الترفيه · قهوة","Loisirs · café"],"نقل وبنزين · قهوة":["النقل والوقود · قهوة","Transport · café"],"أكل وقضية · 28% من المصروف":["الأكل والمؤونة · 28% من المصروف","Alimentation · 28% des dépenses"],"حتى يونيو 2027":["حتى يونيو 2027","Jusqu'à juin 2027"],"شحال هو المدخول ديالك هاد الشهر؟":["كم هو دخلك هذا الشهر؟","Quel est ton revenu ce mois ?"],"ما كاين حتى حركة هاد الشهر":["لا توجد أي حركة هذا الشهر","Aucune opération ce mois"],"المدخول ديال هاد الشهر":["دخل هذا الشهر","Revenu du mois"],"ما كاين حتى التزام":["لا يوجد أي التزام","Aucun engagement"],"ما كاين حتى دين":["لا توجد أي دين","Aucune dette"],"ما كاين حتى نسخة":["لا توجد نسخة","Aucune sauvegarde"],"ما كاينش تعديل":["لا تعديل","Lecture seule"],"سجّل المدخول":["سجّل المدخول","Saisir le revenu"],"ما عنديش دخل هاد الشهر":["ما عنديش دخل هاد الشهر","Pas de revenu ce mois"],"المصروف المسجّل":["المصروف المسجّل","Dépense enregistrée"],"المدخول ما تسجّلش":["المدخول ما تسجّلش","Revenu non saisi"],"بلا دخل":["بلا دخل","Sans revenu"],"متوازنة":["متوازنة","Équilibré"],"زيد الكرا، الفاتورة، ولا أي قسط كيتكرر كل شهر":["زيد الكرا، الفاتورة، ولا أي قسط كيتكرر كل شهر","Loyer, facture ou toute mensualité récurrente"],"ما كاين حتى التزام":["ما كاين حتى التزام","Aucun engagement"],"كل درهم عندو بلاصة. الشهر متوازن.":["كل درهم عندو بلاصة. الشهر متوازن.","Chaque dirham a sa place. Mois équilibré."],"دخل لهاد الشهر باش توزعو.":["دخل لهاد الشهر باش توزعو.","Saisis le revenu du mois pour le répartir."],"موزع":["موزّع","Réparti"],"غير موزع":["غير موزّع","Non réparti"]};
 Object.assign(I18N, {
   "مصاريف بعملات أخرى: (لا تدخل في حساب هذا الشهر).": ["مصاريف بعملات أخرى: (لا تدخل في حساب هذا الشهر).", "Dépenses dans d'autres devises : (hors calcul de ce mois)."],
@@ -544,6 +546,561 @@ Object.assign(I18N, {
   "اختر اللغة": ["اختر اللغة", "Choisir la langue"]
 });
 /* ===== EN: ترجمة إنجليزية لكل نص فرنسي فالتطبيق (501 مدخل) ===== */
+/* ===== ES: الترجمة الإسبانية ===== */
+const ES = {
+'سياسة الخصوصية': 'Política de privacidad',
+"Aucun rappel. L'application te rappelle quand elle est ouverte.": 'Sin recordatorios. La aplicación te avisa cuando está abierta.',
+'مساعدة': 'Ayuda',
+'Mis de côté pour cet objectif (DH)': 'Apartado para este objetivo (DH)',
+'المغرب': 'Marruecos',
+'Maroc': 'Marruecos',
+' restant(s)': ' restante(s)',
+' · Code : ': ' · Código: ',
+' · environ ': ' · aprox. ',
+'+ Ajouter un engagement': '+ Añadir un compromiso',
+'+ Nouveau poste de dépense': '+ Nueva categoría de gasto',
+'+ Nouveau poste de revenu': '+ Nueva categoría de ingreso',
+'+ Nouvel objectif': '+ Nuevo objetivo',
+'3 mois (départ)': '3 meses (inicio)',
+'6 mois (sérénité)': '6 meses (tranquilidad)',
+'= Solde': '= Saldo',
+'?': '?',
+'Actif ajouté': 'Activo añadido',
+'Actifs': 'Activos',
+'Activé': 'Activado',
+'Activé · aucune copie envoyée': 'Activado · ninguna copia enviada',
+'Actualiser': 'Actualizar',
+'Affichage': 'Visualización',
+'Aide': 'Ayuda',
+'Ajoute ou modifie une catégorie de dépense ou de revenu': 'Añade o edita una categoría de gasto o ingreso',
+'Ajouter la dette': 'Añadir la deuda',
+'Ajouter un actif': 'Añadir un activo',
+'Ajouter une opération': 'Añadir una operación',
+'Ajouté à la liste': 'Añadido a la lista',
+'Alimentation': 'Alimentación',
+'Alimentation · 28% des dépenses': 'Alimentación · 28% de los gastos',
+'Annuler': 'Cancelar',
+'Appuie sur + pour ajouter la première.': 'Pulsa + para añadir la primera.',
+'Arabe': 'Árabe',
+'Au rythme actuel': 'Al ritmo actual',
+'Au-dessus du revenu ': 'Por encima del ingreso ',
+'Aucun code de récupération — crée-le d\'abord': 'Sin código de recuperación — créalo primero',
+'Aucun engagement': 'Sin compromisos',
+'Aucun objectif défini': 'Sin objetivo definido',
+'Aucun objectif — fixe un montant et une date': 'Sin objetivo — fija un importe y una fecha',
+'Aucune copie': 'Ninguna copia',
+'Aucune copie créée': 'Ninguna copia creada',
+'Aucune copie sur le serveur': 'Ninguna copia en el servidor',
+'Aucune dette': 'Sin deudas',
+'Aucune dépense ce mois.': 'Sin gastos este mes.',
+'Aucune opération ce mois': 'Ninguna operación este mes',
+'Aucune opération en': 'Ninguna operación en',
+'Aucune opération à copier': 'Ninguna operación que copiar',
+'Aucune sauvegarde': 'Sin copia de seguridad',
+'Augmenter le taux': 'Subir el porcentaje',
+'Aujourd\'hui': 'Hoy',
+'Aujourd\'hui · revenu': 'Hoy · ingreso',
+'Autres': 'Otros',
+'Budget': 'Presupuesto',
+'Calculé sur la moyenne des 3 derniers mois. Un repère, pas une promesse.': 'Calculado sobre la media de los últimos 3 meses. Una referencia, no una promesa.',
+'Catégorie ajoutée': 'Categoría añadida',
+'Catégorie modifiée': 'Categoría modificada',
+'Catégories': 'Categorías',
+'Catégories essentielles ›': 'Categorías esenciales ›',
+'Ce qu\'on te doit et ce que tu dois': 'Lo que te deben y lo que debes',
+'Ce que fait l’app et comment garder tes données': 'Qué hace la app y cómo conservar tus datos',
+'Ce que tu possèdes moins ce que tu dois. Passifs = dettes ouvertes + échéances restantes.': 'Lo que tienes menos lo que debes. Pasivos = deudas abiertas + cuotas pendientes.',
+'Ce qui reste dû est déduit du disponible. En cochant ✓ une dépense est enregistrée.': 'Lo que queda por pagar se descuenta de lo disponible. Al marcar ✓ se registra un gasto.',
+'Ce qu’on te doit et ce que tu dois': 'Lo que te deben y lo que debes',
+'Cette action supprime l\'espace, ses membres, toutes ses opérations et dettes, sans retour. Saisis le nom de l\'espace et le code pour confirmer.': 'Esta acción borra el espacio, sus miembros, todas sus operaciones y deudas, sin vuelta atrás. Escribe el nombre del espacio y el código para confirmar.',
+'Cette catégorie est fixe': 'Esta categoría es fija',
+'Changer de devise ne convertit pas les anciens montants : chaque opération garde sa devise et les totaux sont calculés par devise.': 'Cambiar la moneda no convierte los importes antiguos: cada operación mantiene su moneda y los totales se calculan por moneda.',
+'Chaque colonne montre un jour · jour le plus élevé :': 'Cada columna es un día · día más alto:',
+'Chaque dirham a sa place. Mois équilibré.': 'Cada dirham tiene su sitio. Mes equilibrado.',
+'Chaque opération ajoutée apparaît chez le partenaire, et inversement.': 'Cada operación que añades aparece en tu socio, y al revés.',
+'Chaque opération garde sa devise — rien n’est converti': 'Cada operación mantiene su moneda — nada se convierte',
+'Chaque poste a un nom et une couleur. Ceux que tu ajoutes apparaissent dans la saisie et le budget.': 'Cada categoría tiene nombre y color. Las que añades aparecen en la entrada y el presupuesto.',
+'Choisis l\'heure': 'Elige la hora',
+'Choisis le mois': 'Elige el mes',
+'Choisis les postes non reportables. Le fonds d\'urgence en est calculé.': 'Elige las categorías no aplazables. El fondo de emergencia se calcula con ellas.',
+'Choisis les postes non reportables. Le fonds d’urgence en est calculé.': 'Elige las categorías no aplazables. El fondo de emergencia se calcula con ellas.',
+'Choisis pour chaque poste : nécessaire, utile ou habitude. Le rapport mensuel montre la part de chacun.': 'Elige para cada categoría: necesario, útil o hábito. El informe mensual muestra la parte de cada una.',
+'Choisis une heure à venir': 'Elige una hora futura',
+'Code PIN (6 chiffres)': 'Código PIN (6 dígitos)',
+'Code copié': 'Código copiado',
+'Code créé': 'Código creado',
+'Code d\'entrée (PIN) :': 'Código de entrada (PIN): ',
+'Code de l\'espace :': 'Código del espacio: ',
+'Code de récupération': 'Código de recuperación',
+'Code de récupération de Mes dépenses : ': 'Código de recuperación de Mis gastos: ',
+'Code incorrect': 'Código incorrecto',
+'Code invalide': 'Código inválido',
+'Code partagé': 'Código compartido',
+'Colle le lien ou le code reçu du partenaire, puis saisis le code secret.': 'Pega el enlace o el código que te dio tu socio y luego introduce el código secreto.',
+'Combien mettre de côté ce mois. Déduit du disponible et ajouté à l\'objectif.': 'Cuánto apartar este mes. Se descuenta de lo disponible y se suma al objetivo.',
+'Combien tu mets de côté ce mois — déduit du disponible': 'Cuánto apartas este mes — se descuenta de lo disponible',
+'Comment c\'est calculé': 'Cómo se calcula',
+'Comment est calculé le disponible': 'Cómo se calcula lo disponible',
+'Confidentialité': 'Privacidad',
+'Copie Mes dépenses': 'Copia de Mis gastos',
+'Copie créée': 'Copia creada',
+'Copie de sauvegarde': 'Copia de seguridad',
+'Copie exportée': 'Copia exportada',
+'Copie illisible': 'Copia ilegible',
+'Copie partagée': 'Copia compartida',
+'Copie serveur :': 'Copia en el servidor: ',
+'Copie serveur créée': 'Copia creada en el servidor',
+'Copie téléchargée (JSON et CSV)': 'Copia descargada (JSON y CSV)',
+'Copier le code': 'Copiar el código',
+'Copier le lien': 'Copiar el enlace',
+'Copier sur le serveur': 'Copiar al servidor',
+'Copies enregistrées': 'Copias guardadas',
+'Copies et restauration': 'Copias y restauración',
+'Coût': 'Coste',
+'Coûte': 'Cuesta',
+'Créer et partager': 'Crear y compartir',
+'Créer le code': 'Crear el código',
+'Créer un espace': 'Crear un espacio',
+'Créer un espace partagé': 'Crear un espacio compartido',
+'Créer une copie': 'Crear una copia',
+'DH': 'DH',
+'DH par mois': 'DH al mes',
+'DH. Les dettes n\'entrent pas dans le calcul du mois.': 'DH. Las deudas no entran en el cálculo del mes.',
+'DH/mois': 'DH/mes',
+'Date': 'Fecha',
+'Dernière chance. Tout supprimer ?': 'Última oportunidad. ¿Borrarlo todo?',
+'Dernières opérations': 'Últimas operaciones',
+'Dettes': 'Deudas',
+'Dettes et prêts': 'Deudas y préstamos',
+'Devise': 'Moneda',
+'Devise : ': 'Moneda: ',
+'Disponible': 'Disponible',
+'Disponible maintenant': 'Disponible ahora',
+'Disponible par jour': 'Disponible al día',
+'Données': 'Datos',
+'Données importées': 'Datos importados',
+'Données sur le téléphone uniquement, sans compte ni suivi': 'Datos solo en el teléfono, sin cuenta ni seguimiento',
+'Données sur le téléphone uniquement. Changer de téléphone ou vider le navigateur les efface.': 'Datos solo en el teléfono. Cambiar de teléfono o vaciar el navegador los borra.',
+'Déduit du disponible': 'Se descuenta de lo disponible',
+'Définir l\'objectif': 'Definir el objetivo',
+'Dépense': 'Gasto',
+'Dépense enregistrée': 'Gasto registrado',
+'Dépenses annuelles': 'Gastos anuales',
+'Dépenses annuelles × 25 — un repère, pas une promesse': 'Gastos anuales × 25 — una referencia, no una promesa',
+'Dépenses d\'occasion': 'Gastos ocasionales',
+'Dépenses essentielles': 'Gastos esenciales',
+'Dépenses jour par jour': 'Gastos día a día',
+'Dépenses maison': 'Gastos del hogar',
+'Dépenses quotidiennes': 'Gastos diarios',
+'Dépensé': 'Gastado',
+'Dépensé aujourd\'hui': 'Gastado hoy',
+'Désactiver le rappel': 'Desactivar el recordatorio',
+'Désactivé': 'Desactivado',
+'Détails ›': 'Detalles ›',
+'Dû': 'Debido',
+'Dû sous 7 jours': 'Vence en 7 días',
+'E-mail du partenaire (facultatif)': 'Correo del socio (opcional)',
+'Eau et électricité': 'Agua y electricidad',
+'Effacer le montant': 'Borrar el importe',
+'Effacer le montant d\'épargne': 'Borrar el importe del ahorro',
+'Effacer toutes les données': 'Borrar todos los datos',
+'Effacer toutes les données du téléphone': 'Borrar todos los datos del teléfono',
+'Emprunté de': 'Prestado de',
+'Engagement ajouté': 'Compromiso añadido',
+'Engagement modifié': 'Compromiso modificado',
+'Engagements': 'Compromisos',
+'Engagements du mois': 'Compromisos del mes',
+'Enregistrer': 'Guardar',
+'Enregistrer : ce mois n\'a pas tenu': 'Registrar: este mes no se cumplió',
+'Enregistrer l\'objectif': 'Guardar el objetivo',
+'Enregistrer le montant d\'épargne': 'Guardar el importe del ahorro',
+'Enregistrer le paiement': 'Registrar el pago',
+'Enregistrer une dépense : ': 'Registrar un gasto: ',
+'Enregistré : il te doit': 'Registrado: te debe',
+'Enregistré : tu dois': 'Registrado: debes',
+'Enregistré sur le téléphone — envoyé dès le retour du réseau': 'Guardado en el teléfono — se envía al volver la red',
+'Entrer': 'Entrar',
+'Entrer le code et restaurer': 'Introduce el código y restaura',
+'Entré': 'Ingresado',
+'Entrées, sorties et épargne': 'Entradas, salidas y ahorro',
+'Envoi annulé': 'Envío cancelado',
+'Envoi impossible, on réessaiera': 'No se pudo enviar, lo reintentaremos',
+'Envoie ce lien et ce code au partenaire. Sans le code, le lien ne s\'ouvre pas.': 'Envía este enlace y este código a tu socio. Sin el código, el enlace no se abre.',
+'Envoyer au partenaire': 'Enviar al socio',
+'Envoyer la copie (e-mail / WhatsApp)': 'Enviar la copia (correo / WhatsApp)',
+'Envoyer sur WhatsApp': 'Enviar por WhatsApp',
+'Envoyer une copie': 'Enviar una copia',
+'Envoyer à mon e-mail': 'Enviar a mi correo',
+'Espace créé, mais la connexion a échoué': 'Espacio creado, pero la conexión falló',
+'Espace introuvable': 'Espacio no encontrado',
+'Espace partagé': 'Espacio compartido',
+'Espace partagé dans Mes dépenses : ': 'Espacio compartido en Mis gastos: ',
+'Espace supprimé': 'Espacio borrado',
+'Ex. : Hassan, ma tante': 'Ej.: Hassan, mi tía',
+'Ex. : courses': 'Ej.: compra',
+'Ex. : médicaments': 'Ej.: medicinas',
+'Ex. : premier mois': 'Ej.: primer mes',
+'Ex. : voiture, voyage, réserve': 'Ej.: coche, viaje, colchón',
+'Export impossible': 'No se pudo exportar',
+'Facture récurrente': 'Factura recurrente',
+'Factures fixes': 'Facturas fijas',
+'Fermer': 'Cerrar',
+'Fichier téléchargé. Envoie-le par e-mail ou WhatsApp.': 'Archivo descargado. Envíalo por correo o WhatsApp.',
+'Figer le chiffre de ce mois': 'Fijar la cifra de este mes',
+'Figer le chiffre du mois': 'Fijar la cifra del mes',
+'Fixez un montant et une date': 'Fija un importe y una fecha',
+'Fonds d\'urgence': 'Fondo de emergencia',
+'Fonds d’urgence': 'Fondo de emergencia',
+'Français': 'Francés',
+'Fuites': 'Fugas',
+'Groupes': 'Grupos',
+'Groupes de dépense': 'Grupos de gasto',
+'Habitude': 'Hábito',
+'Hors ligne — tout est enregistré et envoyé au retour du réseau': 'Sin conexión — todo se guarda y se envía al volver la red',
+'Importer une copie': 'Importar una copia',
+'Impossible d\'enregistrer les données dans ce navigateur': 'No se pueden guardar los datos en este navegador',
+'Impossible de créer l\'espace': 'No se pudo crear el espacio',
+'Indépendant': 'Autónomo',
+'J\'ai emprunté': 'He pedido prestado',
+'J\'ai prêté': 'He prestado',
+'JSON + CSV · envoi par e-mail ou WhatsApp': 'JSON + CSV · envío por correo o WhatsApp',
+'Jour du mois': 'Día del mes',
+'Jusqu\'au mois': 'Hasta el mes',
+'Jusqu\'à juin 2027': 'Hasta junio de 2027',
+'L\'espace est prêt': 'El espacio está listo',
+'La copie contient tout : opérations, budget, engagements, dettes, épargne et objectif. Envoi par e-mail ou WhatsApp depuis le téléphone ; les données restent sur l\'appareil.': 'La copia contiene todo: operaciones, presupuesto, compromisos, deudas, ahorro y objetivo. Se envía por correo o WhatsApp desde el teléfono; los datos se quedan en el dispositivo.',
+'La progression vient du total mis de côté. Reste par mois = reste ÷ nombre de mois.': 'El progreso viene del total apartado. Pendiente por mes = pendiente ÷ número de meses.',
+'Langue': 'Idioma',
+'Langue et devise': 'Idioma y moneda',
+'Le code doit faire 6 chiffres': 'El código debe tener 6 dígitos',
+'Le code est envoyé au partenaire avec le lien. L\'e-mail sert juste de repère, rien ne lui est envoyé.': 'El código se envía al socio con el enlace. El correo solo es una nota; no se le envía nada.',
+'Le disponible couvre': 'Lo disponible cubre',
+'Le disponible ne dépasse pas le solde. Négatif signifie que les engagements dépassent le reste.': 'Lo disponible nunca supera el saldo. Negativo significa que los compromisos superan lo que queda.',
+'Le fichier n\'est pas un JSON valide': 'El archivo no es un JSON válido',
+'Le fichier ne contient aucune donnée': 'El archivo no contiene datos',
+'Le même calcul alimente budget et engagements. Aucun chiffre isolé.': 'El mismo cálculo alimenta presupuesto y compromisos. Ninguna cifra aislada.',
+'Le nom ne correspond pas': 'El nombre no coincide',
+'Le taux est devenu ': 'El porcentaje es ahora ',
+'Lecture seule': 'Solo lectura',
+'Les deux codes ne correspondent pas': 'Los dos códigos no coinciden',
+'Les trois derniers mois et avant, pour comparer.': 'Los tres últimos meses y anteriores, para comparar.',
+'Lien copié': 'Enlace copiado',
+'Lien ou code': 'Enlace o código',
+'Lien ou code invalide': 'Enlace o código inválido',
+'Lien partagé': 'Enlace compartido',
+'Limite': 'Límite',
+'Limite alimentation': 'Límite alimentación',
+'Limite autres': 'Límite otros',
+'Limite des dépenses quotidiennes par semaine — zéro = sans limite': 'Tope semanal de gastos diarios — cero = sin tope',
+'Limite eau et électricité': 'Límite agua y electricidad',
+'Limite loisirs': 'Límite ocio',
+'Limite loyer': 'Límite alquiler',
+'Limite santé': 'Límite salud',
+'Limite transport': 'Límite transporte',
+'Limite téléphone et internet': 'Límite teléfono e internet',
+'Limite vêtements': 'Límite ropa',
+'Limite éducation': 'Límite educación',
+'Limites par catégorie': 'Límites por categoría',
+'Liste de courses': 'Lista de la compra',
+'Liste de courses : ': 'Lista de la compra: ',
+'Liste d’achats': 'Lista de la compra',
+'Loisirs': 'Ocio',
+'Loisirs · café': 'Ocio · café',
+'Loyer': 'Alquiler',
+'Loyer, facture ou toute mensualité récurrente': 'Alquiler, factura o cualquier cuota recurrente',
+'Loyer, internet, mensualité…': 'Alquiler, internet, cuota…',
+'Masarif · ': 'Masarif · ',
+'Masquer le solde': 'Ocultar el saldo',
+'Masquer les montants': 'Ocultar los importes',
+'Masquer tous les montants': 'Ocultar todos los importes',
+'Me rappeler chaque semaine': 'Recordármelo cada semana',
+'Membres :': 'Miembros: ',
+'Mensualité': 'Cuota',
+'Mensualité (facultatif)': 'Cuota (opcional)',
+'Mes dépenses': 'Mis gastos',
+'Mes dépenses · version 1.0': 'Mis gastos · versión 1.0',
+'Mis de côté ce mois · compté dans les engagements': 'Apartado este mes · contado en los compromisos',
+'Modifier': 'Editar',
+'Modifier l\'opération': 'Editar la operación',
+'Modifier ›': 'Editar ›',
+'Moi': 'Yo',
+'Mois': 'Meses',
+'Mois en cours': 'Mes actual',
+'Mois précédent': 'Mes anterior',
+'Mois suivant': 'Mes siguiente',
+'Mois terminé': 'Mes terminado',
+'Mois vide': 'Mes vacío',
+'Mois à venir': 'Mes próximo',
+'Montant': 'Importe',
+'Montant (DH)': 'Importe (DH)',
+'Montant de l\'épargne': 'Importe del ahorro',
+'Montant supérieur au reste (': 'Importe superior a lo que queda (',
+'Montants masqués': 'Importes ocultos',
+'Montants par jour': 'Importes por día',
+'Montants visibles': 'Importes visibles',
+'Moyenne par jour': 'Media al día',
+'Net': 'Neto',
+'Nom': 'Nombre',
+'Nom de l\'espace': 'Nombre del espacio',
+'Nom du partenaire': 'Nombre del socio',
+'Nombre d\\u2019indépendance': 'Número de independencia',
+'Nombre de mois': 'Número de meses',
+'Nombre de mois (facultatif)': 'Número de meses (opcional)',
+'Nombre d’indépendance': 'Número de independencia',
+'Non réparti': 'Sin repartir',
+'Non réparti ': 'Sin repartir ',
+'Non tenu': 'No cumplido',
+'Note (facultatif)': 'Nota (opcional)',
+'Note ce que tu as prêté ou emprunté': 'Anota lo que prestaste o pediste',
+'Note ce qu’on te doit et ce que tu dois, avec les paiements': 'Anota lo que te deben y lo que debes, con los pagos',
+'Notes': 'Notas',
+'Nouvel actif': 'Nuevo activo',
+'Nouvel engagement': 'Nuevo compromiso',
+'Nouvelle opération': 'Nueva operación',
+'Nécessaire': 'Necesario',
+'Objectif atteint ✓': 'Objetivo alcanzado ✓',
+'Objectif d\'épargne': 'Objetivo de ahorro',
+'Objectifs d’épargne': 'Objetivos de ahorro',
+'Objectifs et limites': 'Objetivos y límites',
+'On te doit': 'Te deben',
+'Opération': 'Operación',
+'Opération ajoutée': 'Operación añadida',
+'Opération modifiée': 'Operación modificada',
+'Opération supprimée': 'Operación borrada',
+'Opération épinglée': 'Operación fijada',
+'Opérations': 'Operaciones',
+'Paiement enregistré': 'Pago registrado',
+'Paiements': 'Pagos',
+'Par catégorie': 'Por categoría',
+'Par groupes': 'Por grupos',
+'Partage tes dépenses avec une ou plusieurs personnes, sans compte ni e-mail. Tu envoies un lien et un code à 6 chiffres.': 'Comparte tus gastos con una o varias personas, sin cuenta ni correo. Envías un enlace y un código de 6 dígitos.',
+'Partenaire': 'Socio',
+'Pas de connexion': 'Sin conexión',
+'Pas de revenu ce mois': 'Sin ingresos este mes',
+'Pas encore': 'Todavía no',
+'Passifs': 'Pasivos',
+'Pays': 'País',
+'Pays : ': 'País: ',
+'Payé': 'Pagado',
+'Plafond des dépenses quotidiennes par semaine. Zéro = sans plafond.': 'Tope de gastos diarios por semana. Cero = sin tope.',
+'Plafond dépassé': 'Tope superado',
+'Plafond hebdo': 'Tope semanal',
+'Plafond hebdomadaire': 'Tope semanal',
+'Planification': 'Planificación',
+'Postes de dépense': 'Categorías de gasto',
+'Postes de revenu': 'Categorías de ingreso',
+'Pour montrer le téléphone': 'Para enseñar el teléfono',
+'Pour montrer le téléphone — masque tous les montants': 'Para enseñar el teléfono — oculta todos los importes',
+'Premier poste ce mois': 'Primera categoría este mes',
+'Prélevé ce mois ✓': 'Apartado este mes ✓',
+'Prélèvement avant dépense': 'Apartar antes de gastar',
+'Prêté': 'Prestado',
+'Quel est ton revenu ce mois ?': '¿Cuál es tu ingreso este mes?',
+'Qui': 'Quién',
+'Quitter l\'espace': 'Salir del espacio',
+'Quitter l\'espace partagé ? Tes opérations restent sur le téléphone.': '¿Salir del espacio compartido? Tus operaciones se quedan en el teléfono.',
+'Rappel chaque semaine activé': 'Recordatorio semanal activado',
+'Rappel désactivé': 'Recordatorio desactivado',
+'Rappel réglé sur ': 'Recordatorio a las ',
+'Rapporte': 'Rinde',
+'Rejoindre avec un code': 'Unirse con un código',
+'Rejoindre un espace': 'Unirse a un espacio',
+'Remettre en non payé': 'Marcar como no pagado',
+'Remplace les données actuelles': 'Reemplaza los datos actuales',
+'Restauration impossible': 'No se pudo restaurar',
+'Restaurer': 'Restaurar',
+'Restaurer du serveur': 'Restaurar del servidor',
+'Reste': 'Queda',
+'Retirer ce qui est acheté': 'Quitar lo comprado',
+'Retirer de la liste': 'Quitar de la lista',
+'Retour aux dettes': 'Volver a las deudas',
+'Revenu': 'Ingreso',
+'Revenu du mois': 'Ingreso del mes',
+'Revenu non saisi': 'Ingreso no introducido',
+'Règle la devise et le format des nombres de ton pays': 'Ajusta la moneda y el formato de números de tu país',
+'Réglages': 'Ajustes',
+'Régler': 'Saldar',
+'Régularité': 'Regularidad',
+'Réparti': 'Repartido',
+'Répartir le budget ›': 'Repartir el presupuesto ›',
+'Répartir le revenu': 'Repartir el ingreso',
+'Répartition des dépenses': 'Reparto de gastos',
+'Répète le code': 'Repite el código',
+'Réseau revenu — tout est envoyé': 'Red recuperada — todo enviado',
+'Saisir le revenu': 'Introducir el ingreso',
+'Saisir le revenu du mois': 'Introducir el ingreso del mes',
+'Saisis d\'abord le revenu': 'Introduce primero el ingreso',
+'Saisis d’abord le revenu': 'Introduce primero el ingreso',
+'Saisis le nom': 'Escribe el nombre',
+'Saisis le nom de l\'actif': 'Escribe el nombre del activo',
+'Saisis le nom de l\'engagement': 'Escribe el nombre del compromiso',
+'Saisis le nom de l\'élément': 'Escribe el nombre del elemento',
+'Saisis le nom de l’actif': 'Escribe el nombre del activo',
+'Saisis le nom de la catégorie': 'Escribe el nombre de la categoría',
+'Saisis le revenu du mois pour le répartir.': 'Introduce el ingreso del mes para repartirlo.',
+'Saisis un montant valide': 'Introduce un importe válido',
+'Saisis un montant valide, ou choisis « pas de revenu »': 'Introduce un importe válido o elige «sin ingresos»',
+'Saisis une valeur valide': 'Introduce un valor válido',
+'Salaire': 'Salario',
+'Sans objectif': 'Sin objetivo',
+'Sans plafond': 'Sin tope',
+'Sans plafond hebdo': 'Sin tope semanal',
+'Sans retour — exporte une copie avant': 'Sin vuelta atrás — exporta una copia antes',
+'Sans revenu': 'Sin ingresos',
+'Santé': 'Salud',
+'Sauvegarde': 'Copia de seguridad',
+'Sauvegarde (e-mail / fichier)': 'Copia (correo / archivo)',
+'Sauvegarde de Mes dépenses': 'Copia de Mis gastos',
+'Session expirée, reconnecte-toi': 'Sesión caducada, vuelve a entrar',
+'Si tu vides les données du navigateur ou changes de téléphone, les données disparaissent. Exporte une copie de temps en temps.': 'Si vacías los datos del navegador o cambias de teléfono, los datos desaparecen. Exporta una copia de vez en cuando.',
+'Solde': 'Saldo',
+'Solde :': 'Saldo: ',
+'Suppression impossible': 'No se pudo borrar',
+'Supprimer': 'Borrar',
+'Supprimer cet engagement ? Les opérations déjà enregistrées restent.': '¿Borrar este compromiso? Las operaciones ya registradas se quedan.',
+'Supprimer cet objectif ?': '¿Borrar este objetivo?',
+'Supprimer cette dette de la liste ?': '¿Quitar esta deuda de la lista?',
+'Supprimer cette opération ?': '¿Borrar esta operación?',
+'Supprimer définitivement': 'Borrar definitivamente',
+'Supprimer l\'engagement': 'Borrar el compromiso',
+'Supprimer l\'objectif': 'Borrar el objetivo',
+'Supprimer l\'actif': 'Borrar el activo',
+'Supprimer l\'engagement': 'Borrar el compromiso',
+'Supprimer l\'espace': 'Borrar el espacio',
+'Supprimer l\'objectif': 'Borrar el objetivo',
+'Supprimer l\'opération': 'Borrar la operación',
+'Supprimer la catégorie': 'Borrar la categoría',
+'Supprimer la dette': 'Borrar la deuda',
+'Synchro facultative : sans ce code, rien n\'est envoyé au serveur. Si tu l\'actives, tes opérations reviennent sur un nouveau téléphone. Garde-le.': 'Sincronización opcional: sin este código no se envía nada al servidor. Si lo activas, tus operaciones vuelven en un teléfono nuevo. Guárdalo.',
+'Taux annuel % (facultatif)': 'Tasa anual % (opcional)',
+'Texte copié': 'Texto copiado',
+'Ton e-mail (pour la copie)': 'Tu correo (para la copia)',
+'Ton nom': 'Tu nombre',
+'Touche + pour ajouter la première': 'Pulsa + para añadir la primera',
+'Touche pour ajouter': 'Pulsa para añadir',
+'Tout': 'Todo',
+'Tout est acheté ✓': 'Todo comprado ✓',
+'Tout est effacé — du téléphone et du serveur': 'Todo borrado — del teléfono y del servidor',
+'Tout est à jour': 'Todo al día',
+'Tout voir ›': 'Ver todo ›',
+'Tout à sa place': 'Todo en su sitio',
+'Toute l’interface change immédiatement': 'Toda la interfaz cambia al instante',
+'Toutes les opérations sont enregistrées sur ce téléphone, dans le navigateur. Aucun compte, aucun serveur, aucun suivi, et l\'application ne se connecte jamais à internet.': 'Todas las operaciones se guardan en este teléfono, en el navegador. Sin cuenta, sin servidor, sin seguimiento, y la app nunca se conecta a internet.',
+'Toutes les opérations, le budget et les engagements seront effacés de ce téléphone. Sûr ?': 'Todas las operaciones, el presupuesto y los compromisos se borrarán de este teléfono. ¿Seguro?',
+'Transport': 'Transporte',
+'Transport · café': 'Transporte · café',
+'Trop de tentatives cette heure': 'Demasiados intentos esta hora',
+'Trop de tentatives. Réessaie plus tard.': 'Demasiados intentos. Inténtalo más tarde.',
+'Tu as quitté l\'espace partagé': 'Has salido del espacio compartido',
+'Tu dois': 'Debes',
+'Téléchargement impossible': 'No se pudo descargar',
+'Téléchargement impossible. Réessaie ou utilise « Télécharger ».': 'No se pudo descargar. Inténtalo otra vez o usa «Descargar».',
+'Télécharger (JSON + CSV)': 'Descargar (JSON + CSV)',
+'Téléphone et internet': 'Teléfono e internet',
+'Un fichier avec tout (JSON + CSV) — envoi par e-mail ou WhatsApp': 'Un archivo con todo (JSON + CSV) — envío por correo o WhatsApp',
+'Une copie automatique chaque jour et avant chaque mise à jour. Elle reste sur le téléphone : vider le navigateur les efface.': 'Una copia automática cada día y antes de cada actualización. Se queda en el teléfono: vaciar el navegador las borra.',
+'Une liste avant d’acheter, et le total approximatif': 'Una lista antes de comprar y el total aproximado',
+'Utile': 'Útil',
+'Valeur (DH)': 'Valor (DH)',
+'Valeur nette': 'Patrimonio neto',
+'Ventes': 'Ventas',
+'Vide': 'Vacío',
+'Virement fait': 'Transferencia hecha',
+'Voir': 'Ver',
+'Voir tous les engagements ›': 'Ver todos los compromisos ›',
+'Voir ›': 'Ver ›',
+'Vêtements': 'Ropa',
+'août': 'agosto',
+'auto': 'auto',
+'avant MAJ': 'antes de actualizar',
+'avril': 'abril',
+'code': 'código',
+'dimanche': 'domingo',
+'décembre': 'diciembre',
+'environ ': 'aprox. ',
+'février': 'febrero',
+'hier': 'ayer',
+'janvier': 'enero',
+'jeudi': 'jueves',
+'juillet': 'julio',
+'juin': 'junio',
+'lundi': 'lunes',
+'mai': 'mayo',
+'manuelle': 'manual',
+'mardi': 'martes',
+'mars': 'marzo',
+'mercredi': 'miércoles',
+'novembre': 'noviembre',
+'octobre': 'octubre',
+'op.': 'op.',
+'ouvertes': 'abiertas',
+'par an': 'al año',
+'pas encore': 'todavía no',
+'restant(s)': 'restante(s)',
+'samedi': 'sábado',
+'septembre': 'septiembre',
+'sur 3 mois d’affilée': 'en 3 meses seguidos',
+'vendredi': 'viernes',
+'vs mois dernier': 'vs mes anterior',
+'· Disponible après :': '· Disponible después: ',
+'À partir de': 'Desde',
+'À propos': 'Acerca de',
+'Éducation': 'Educación',
+'Épargne': 'Ahorro',
+'Épargne mensuelle': 'Ahorro mensual',
+'Épargné': 'Ahorrado',
+'Épargné ': 'Ahorrado ',
+'Épinglage retiré': 'Fijación quitada',
+'Équilibré': 'Equilibrado',
+'− Dépensé': '− Gastado',
+'− Engagements non payés': '− Compromisos sin pagar',
+'− Épargne mise de côté': '− Ahorro apartado'
+};
+const ES_PAT = [
+  [/^Tu as (.+) DH mis de côté non répartis\. Reste par mois = reste ÷ nombre de mois\.$/, m => 'Tienes ' + m[1] + ' DH apartados sin repartir. Pendiente por mes = pendiente ÷ número de meses.'],
+  [/^(janvier|février|mars|avril|mai|juin|juillet|août|septembre|octobre|novembre|décembre) (\d{4})$/, m => esOf(m[1]) + ' ' + m[2]],
+  [/^Jour (\d+) sur (\d+)$/, m => 'Día ' + m[1] + ' de ' + m[2]],
+  [/^(\d+) sur 3 mois consécutifs$/, m => m[1] + ' en 3 meses seguidos'],
+  [/^Solde (.+) − engagements (.+)$/, m => 'Saldo ' + m[1] + ' − compromisos ' + m[2]],
+  [/^Dépenses essentielles (.+) DH par mois$/, m => 'Gastos esenciales ' + m[1] + ' DH al mes'],
+  [/^Progression : (\d+)% de l'objectif (\d+) mois\.$/, m => 'Progreso: ' + m[1] + '% del objetivo de ' + m[2] + ' meses.'],
+  [/^Chaque colonne = un jour · max : (.+) DH$/, m => 'Cada columna es un día · máx.: ' + m[1] + ' DH'],
+  [/^Reste (\d+) jours? · moyenne sur (\d+) jours?$/, m => 'Quedan ' + m[1] + ' días · media sobre ' + m[2] + ' días'],
+  [/^Réparti (.+) sur (.+)$/, m => 'Repartido ' + m[1] + ' de ' + m[2]],
+  [/^(.*) · (\d+)% des dépenses$/, m => esOf(m[1]) + ' · ' + m[2] + '% de los gastos'],
+  [/^calculé sur (\d+) jours?$/, m => 'calculado sobre ' + m[1] + ' días'],
+  [/^hier · revenu$/, () => 'ayer · ingreso'],
+  [/^hier · dépense$/, () => 'ayer · gasto'],
+  [/^Revenu (.+) · réparti (.+)$/, m => 'Ingreso ' + m[1] + ' · repartido ' + m[2]],
+  [/^Revenu (.+) · dépense (.+) · reste (.+)$/, m => 'Ingreso ' + m[1] + ' · gasto ' + m[2] + ' · queda ' + m[3]],
+  [/^Dépensé (.+) de plus$/, m => 'Gastado ' + m[1].replace(/\s*د\.م\s*/, ' DH ') + ' más'],
+  [/^Dépensé (.+) de moins$/, m => 'Gastado ' + m[1].replace(/\s*د\.م\s*/, ' DH ') + ' menos'],
+  [/^Dépensé (.+)$/, m => 'Gastado ' + m[1].replace(/\s*د\.م\s*/, ' DH ')],
+  [/^(\d+) opérations?$/, m => m[1] + (m[1] === '1' ? ' operación' : ' operaciones')],
+  [/^(\d+) engagements?$/, m => m[1] + (m[1] === '1' ? ' compromiso' : ' compromisos')],
+  [/^(\d{1,2}) (janvier|février|mars|avril|mai|juin|juillet|août|septembre|octobre|novembre|décembre) (\d{4})$/, m => m[1] + ' de ' + esOf(m[2]) + ' de ' + m[3]],
+  [/^(lundi|mardi|mercredi|jeudi|vendredi|samedi|dimanche) (\d{1,2})$/, m => esOf(m[1]) + ' ' + m[2]],
+  [/^(.+) · (janvier|février|mars|avril|mai|juin|juillet|août|septembre|octobre|novembre|décembre) (\d{4})$/, m => esOf(m[1]) + ' · ' + esOf(m[2]) + ' ' + m[3]],
+  [/^vs (.+)$/, m => 'vs ' + esOf(m[1])],
+  [/^Reste (.+) DH non répartis\.$/, m => m[1] + ' DH sin repartir.'],
+  [/^tu dois (.+)$/, m => 'debes ' + m[1]],
+  [/^Owed to you (.+) · tu dois (.+)$/, m => 'Te deben ' + m[1] + ' · debes ' + m[2]],
+  [/^Spent more (.+)$/, m => 'Gastado ' + m[1] + ' más'],
+  [/^(.+) · (.+)$/, m => esOf(m[1]) + ' · ' + esOf(m[2])]
+];
+function esOf(fr){
+  const k = String(fr == null ? '' : fr);
+  if(Object.prototype.hasOwnProperty.call(ES, k)) return ES[k];
+  let out = k;
+  for(let i = 0; i < ES_PAT.length; i++){
+    const re = ES_PAT[i][0];
+    const m = out.match(re);
+    if(m){ try{ out = ES_PAT[i][1](m); break; }catch(e){} }
+  }
+  if(out !== k){ out = out.replace(/\s*د\.م\s*/g, ' DH ').replace(/\s{2,}/g, ' ').trim(); }
+  return out;
+}
+function tgt(fr){ return LANG === 'es' ? esOf(fr) : enOf(fr); }
 const EN = {
 'dépense': 'expense',
 'revenu': 'income',
@@ -1263,10 +1820,30 @@ function trEn(key){
   if(fr == null) fr = key;
   return enOf(fr);
 }
+function trEs(key){
+  const keep = LANG;
+  let fr = null;
+  LANG = 'fr';
+  try{
+    const e = I18N[key];
+    if(e) fr = e[1];
+    if(fr == null && I18N_REV[key]) fr = key;
+    if(fr == null){
+      for(let i = 0; i < I18N_PAT.length; i++){
+        const m = key.match(I18N_PAT[i][0]);
+        if(m){ fr = I18N_PAT[i][1](m); break; }
+      }
+    }
+  }catch(e){}
+  LANG = keep;
+  if(fr == null) fr = key;
+  return esOf(fr);
+}
 function tr1(t){
   const key = String(t || '').trim();
   if(!key) return null;
   if(LANG === 'en') return trEn(key);
+  if(LANG === 'es') return trEs(key);
   const e = I18N[key];
   if(e) return e[LANG === 'fr' ? 1 : 0];
   if(LANG === 'ar' && I18N_REV[key]) return I18N_REV[key];
@@ -1280,8 +1857,8 @@ function applyLang(root){
   if(LANG === 'ar' && !root) { /* الفصحى كتبدل نصوص */ }
   root = root || document.body;
   try{
-    document.documentElement.lang = LANG === 'en' ? 'en' : (LANG === 'fr' ? 'fr' : 'ar');
-    try{ document.title = LANG === 'ar' ? 'مصاريف' : (LANG === 'en' ? 'My expenses' : 'Mes dépenses'); }catch(e){}
+    document.documentElement.lang = LANG;
+    try{ document.title = LANG === 'ar' ? 'مصاريف' : (LANG === 'en' ? 'My expenses' : (LANG === 'es' ? 'Mis gastos' : 'Mes dépenses')); }catch(e){}
     document.documentElement.dir = LANG === 'ar' ? 'rtl' : 'ltr';
   }catch(e){}
   if(typeof document.createTreeWalker !== 'function' || typeof NodeFilter === 'undefined') return;
@@ -1350,7 +1927,7 @@ function restoreStatic(){
   }catch(e){}
 }
 function setLang(l){
-  LANG = (l === 'fr' || l === 'en') ? l : 'ar';
+  LANG = (l === 'fr' || l === 'en' || l === 'es') ? l : 'ar';
   try{ localStorage.setItem(LANG_KEY, LANG); }catch(e){}
   const reopen = (typeof LAST_SHEET_OPENER === 'function') ? LAST_SHEET_OPENER : null;
   const hadSsModal = !!document.getElementById('ssModal');
@@ -1360,7 +1937,7 @@ function setLang(l){
   closeSheet(true); render();
   /* الفورم المفتوح كيتبنى وقت الفتح — كنعاودو نحلوه باش ياخد اللغة الجديدة */
   if(reopen){ try{ setTimeout(() => { try{ reopen(); }catch(e){} }, 0); }catch(e){} }
-  toast(LANG === 'en' ? 'Language: English' : (LANG === 'fr' ? 'Langue : français' : 'اللغة: العربية'));
+  toast(LANG === 'en' ? 'Language: English' : (LANG === 'es' ? 'Idioma: español' : (LANG === 'fr' ? 'Langue : français' : 'اللغة: العربية')));
 }
 
 const CATS = {
@@ -1428,6 +2005,11 @@ function fmt(n){
   const neg = n < 0;
   const s0 = (Math.round(Math.abs(n)*100)/100).toString();
   let [i,dec] = s0.split('.');
+  if(LANG === 'es'){
+    i = i.replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+    if(dec) dec = dec.padEnd(2,'0').slice(0,2);
+    return (neg?'-':'') + i + (dec && dec !== '00' ? ','+dec : '');
+  }
   if(LANG === 'en'){
     i = i.replace(/\B(?=(\d{3})+(?!\d))/g, ',');
     if(dec) dec = dec.padEnd(2,'0').slice(0,2);
@@ -1442,6 +2024,11 @@ function dDate(iso){
   if(t.length !== 3) return String(iso || '');
   if(LANG === 'en'){
     const M = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+    const mi = Number(t[1]) - 1;
+    return Number(t[2]) + ' ' + (M[mi] || t[1]) + ' ' + t[0];
+  }
+  if(LANG === 'es'){
+    const M = ['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'];
     const mi = Number(t[1]) - 1;
     return Number(t[2]) + ' ' + (M[mi] || t[1]) + ' ' + t[0];
   }
@@ -1791,7 +2378,7 @@ function renderTop(){
       const co = countryInfo();
       bar.innerHTML = '<button class="pill country" data-act="country-sheet" aria-label="' + vT('البلد','Country') + '">' + esc(countryName(co)) + '</button>' +
         '<button class="pill" data-act="cur-sheet" aria-label="العملة">' + esc(curPill()) + '</button>' +
-        '<button class="pill" data-act="lang-sheet" aria-label="' + vT('اللغة','Langue','Language') + '">' + (LANG === 'ar' ? 'ع' : (LANG === 'en' ? 'EN' : 'FR')) + '</button>';
+        '<button class="pill" data-act="lang-sheet" aria-label="' + vT('اللغة','Langue','Language') + '">' + (LANG === 'ar' ? 'ع' : (LANG === 'en' ? 'EN' : (LANG === 'es' ? 'ES' : 'FR'))) + '</button>';
     }
   }catch(e){}
 }
@@ -1824,13 +2411,13 @@ function monthBarHTML(sub){
 }
 
 function ini(name){
-  const n = String(LANG === 'ar' ? name : enOf((I18N[name] && I18N[name][1]) || name)).trim();
+  const n = String(LANG === 'ar' ? name : tgt((I18N[name] && I18N[name][1]) || name)).trim();
   return n ? n[0] : '';
 }
 /* اسم الصنف باللغة المعروضة — باش الحرف الأول فالـbadge ما يبقاش عربي فـFR */
 function catLabel(cat){
   const n = (cat && cat.name) || '';
-  if (LANG === 'en') return enOf((I18N[n] && I18N[n][1]) || n);
+  if (LANG === 'en' || LANG === 'es') return tgt((I18N[n] && I18N[n][1]) || n);
   if (LANG !== 'fr') return n;
   const e = I18N[n];
   return (e && e[1]) || n;
@@ -2303,7 +2890,10 @@ function pickSheetHTML(title, ph, rows){
 }
 function openInfoSheet(kind){ LAST_SHEET_OPENER = function(){ try{ openInfoSheet(kind); }catch(e){} };
   const fr = LANG === 'fr';
-  const help = LANG === 'en' ? `<p class="hint">Record your income and spending: each operation takes 5 seconds. The Budget tab shows where the money goes, and the available amount stays exact.</p>
+  const help = LANG === 'es' ? `<p class="hint">Registra tus ingresos y gastos: cada operación lleva 5 segundos. La pestaña Presupuesto muestra adónde va el dinero y lo disponible queda exacto.</p>
+    <p class="hint">Tus datos se quedan en este teléfono. Exporta una copia de vez en cuando (Datos → Copia de seguridad); si vacías el navegador se borran.</p>
+    <p class="hint">Para compartir con alguien: Espacio compartido → Crear un espacio y luego envíale el enlace y el código de 6 dígitos.</p>`
+  : LANG === 'en' ? `<p class="hint">Record your income and spending: each operation takes 5 seconds. The Budget tab shows where the money goes, and the available amount stays exact.</p>
     <p class="hint">Your data stays on this phone. Export a copy from time to time (Data → Backup copy), otherwise clearing the browser erases it.</p>
     <p class="hint">To share with someone: Shared space → Create a space, then send them the link and the 6-digit code.</p>`
   : fr ? `<p class="hint">Enregistre tes revenus et dépenses : chaque opération prend 5 secondes. L'onglet Budget montre où part l'argent, et le disponible reste juste.</p>
@@ -2312,7 +2902,10 @@ function openInfoSheet(kind){ LAST_SHEET_OPENER = function(){ try{ openInfoSheet
     : `<p class="hint">سجّل الدخل و المصاريف: كل حركة كتاخد 5 ثواني. تبويب «الميزانية» كيبين فين كيمشي المال، و «المتاح للصرف» كيبقى محسوب بوحدو.</p>
     <p class="hint">البيانات كتبقى فهاد التيليفون. صدّر نسخة من وقت لوقت (البيانات ← نسخة احتياطية)، حيت مسح بيانات المتصفح كيمسحها.</p>
     <p class="hint">باش تشارك مع شي واحد: المساحة المشتركة ← إنشاء مساحة، و من بعد صيفط ليه الرابط و الكود ديال 6 أرقام.</p>`;
-  const priv = LANG === 'en' ? `<p class="hint">All operations are stored on this phone, in the browser. No account, no tracking, and the app downloads no font or image from the internet.</p>
+  const priv = LANG === 'es' ? `<p class="hint">Todas las operaciones se guardan en este teléfono, en el navegador. Sin cuenta, sin seguimiento y la app no descarga ninguna fuente ni imagen de internet.</p>
+    <p class="hint"><b>¿Cuándo sale algo al servidor?</b> Solo en dos casos que eliges tú: (1) <b>el código de recuperación</b> — si lo activas, las operaciones se envían para poder restaurarlas en otro teléfono. (2) <b>el espacio compartido</b> — si te unes, las operaciones del espacio se envían a los socios. Sin esos dos, no sale nada.</p>
+    <p class="hint">Si vacías los datos del navegador o cambias de teléfono, desaparecen. Exporta una copia con regularidad o activa el código de recuperación.</p>`
+  : LANG === 'en' ? `<p class="hint">All operations are stored on this phone, in the browser. No account, no tracking, and the app downloads no font or image from the internet.</p>
     <p class="hint"><b>When does anything go to the server?</b> Only in two cases you choose: (1) <b>the recovery code</b> — if you turn it on, operations are sent so they can be restored on another phone. (2) <b>the shared space</b> — if you join one, the space's operations are sent to the partners. Without those two, nothing leaves.</p>
     <p class="hint">If you clear the browser data or change phone, it disappears. Export a copy regularly, or turn on the recovery code.</p>`
   : fr ? `<p class="hint">Toutes les opérations sont enregistrées sur ce téléphone, dans le navigateur. Aucun compte, aucun suivi, et l'application ne télécharge ni police ni image depuis internet.</p>
@@ -2321,7 +2914,7 @@ function openInfoSheet(kind){ LAST_SHEET_OPENER = function(){ try{ openInfoSheet
     : `<p class="hint">كل الحركات كتتسجل فهاد الهاتف، فذاكرة المتصفح. ما كاين حتى حساب، حتى تتبع، و التطبيق ما كيجيبش خط ولا صورة من الإنترنت.</p>
     <p class="hint"><b>متى كيطلع شي حاجة للسيرفر؟</b> غير فجوج حالات كتختارهم نتا: (1) <b>كود الاسترجاع</b> — إلا شغّلتي، الحركات كتصيفط باش تنجم ترجعهم فتيليفون آخر. (2) <b>المساحة المشتركة</b> — إلا دخّلتي فيها، حركات المساحة كتصيفط للشركاء. بلا هادو، ما كيطلع والو.</p>
     <p class="hint">إلا مسحت بيانات المتصفح ولا بدلت التيليفون، البيانات كتمشي معاها. لهذا صدّر نسخة من وقت لوقت، ولا شغّل كود الاسترجاع.</p>`;
-  openSheet(`<div class="handle"></div><h3>${kind === 'help' ? (fr ? 'Aide' : 'مساعدة') : (fr ? 'Confidentialité' : 'سياسة الخصوصية')}</h3>${kind === 'help' ? help : priv}`);
+  openSheet(`<div class="handle"></div><h3>${kind === 'help' ? (LANG === 'es' ? 'Ayuda' : fr ? 'Aide' : 'مساعدة') : (LANG === 'es' ? 'Política de privacidad' : fr ? 'Confidentialité' : 'سياسة الخصوصية')}</h3>${kind === 'help' ? help : priv}`);
 }
 
 function openCountrySheet(){ LAST_SHEET_OPENER = function(){ try{ openCountrySheet(); }catch(e){} };
@@ -2346,7 +2939,8 @@ function openLangSheet(){ LAST_SHEET_OPENER = function(){ try{ openLangSheet(); 
   const rows = [
     '<button class="pickrow' + (LANG === 'ar' ? ' on' : '') + '" data-act="set-lang" data-val="ar" data-q="العربية arabe ar"><b>العربية</b><small>AR</small></button>',
     '<button class="pickrow' + (LANG === 'fr' ? ' on' : '') + '" data-act="set-lang" data-val="fr" data-q="Français française فرنسية fr"><b>' + (LANG === 'ar' ? 'الفرنسية' : 'Français') + '</b><small>FR</small></button>',
-    '<button class="pickrow' + (LANG === 'en' ? ' on' : '') + '" data-act="set-lang" data-val="en" data-q="English anglais إنجليزية en"><b>' + (LANG === 'ar' ? 'الإنجليزية' : 'English') + '</b><small>EN</small></button>'
+    '<button class="pickrow' + (LANG === 'en' ? ' on' : '') + '" data-act="set-lang" data-val="en" data-q="English anglais إنجليزية en"><b>' + (LANG === 'ar' ? 'الإنجليزية' : 'English') + '</b><small>EN</small></button>',
+    '<button class="pickrow' + (LANG === 'es' ? ' on' : '') + '" data-act="set-lang" data-val="es" data-q="Español espagnol إسبانية es"><b>' + (LANG === 'ar' ? 'الإسبانية' : 'Español') + '</b><small>ES</small></button>'
   ];
   openSheet(pickSheetHTML(LANG === 'en' ? 'Language' : (LANG === 'fr' ? 'Langue' : 'اللغة'), LANG === 'en' ? 'Search…' : (LANG === 'fr' ? 'Chercher…' : 'ابحث…'), rows));
 }
@@ -2663,7 +3257,7 @@ function commitHTML(){
 function settingsHTML(){
   const c = calc(curMonth);
   const openDebts = state.debts.filter(d => !d.settled).length;
-  const T = (ar, fr, en) => LANG === 'en' ? (en || enOf(fr)) : (LANG === 'fr' ? fr : ar);
+  const T = (ar, fr, en, es) => LANG === 'en' ? (en || enOf(fr)) : (LANG === 'es' ? (es || esOf(fr)) : (LANG === 'fr' ? fr : ar));
   const row = (act, title, sub, right) => `<div class="linkrow" data-act="${act}"><span>${title}<br><span class="muted">${sub}</span></span><span class="row" style="gap:8px">${right || ''}<span class="chev">‹</span></span></div>`;
   const grp = (t, sub, body) => `<section class="card" style="margin-top:14px"><h2 style="display:flex;justify-content:space-between;align-items:baseline;gap:8px">${t}<span class="muted" style="font-weight:500">${sub || ''}</span></h2>${body}</section>`;
   const lastBackup = backupDaysAgo();
@@ -2709,6 +3303,7 @@ function settingsHTML(){
         <button class="btn ${LANG === 'ar' ? 'primary' : 'ghost'}" style="padding:6px 10px;font-size:12px" data-act="lang-ar">العربية</button>
         <button class="btn ${LANG === 'fr' ? 'primary' : 'ghost'}" style="padding:6px 10px;font-size:12px" data-act="lang-fr">Français</button>
         <button class="btn ${LANG === 'en' ? 'primary' : 'ghost'}" style="padding:6px 10px;font-size:12px" data-act="lang-en">English</button>
+        <button class="btn ${LANG === 'es' ? 'primary' : 'ghost'}" style="padding:6px 10px;font-size:12px" data-act="lang-es">Español</button>
       </span>
     </div>
     ${row('country-sheet', T('البلد', 'Pays'), T('كيضبط العملة و تنسيق الأرقام ديال بلدك', 'Règle la devise et le format des nombres de ton pays'), `<span class="muted" style="font-size:12px">${esc(LANG === 'fr' ? countryInfo().fr : countryInfo().ar)}</span>`)}
@@ -2751,7 +3346,7 @@ function pickFilter(){
 }
 function langPill(){
   const b = (v, label) => '<button type="button" class="langbtn' + (LANG === v ? ' on' : '') + '" data-act="sheet-lang" data-val="' + v + '">' + label + '</button>';
-  return '<div class="langrow" role="group" aria-label="' + vT('اللغة','Langue','Language') + '">' + b('ar','ع') + b('fr','FR') + b('en','EN') + '</div>';
+  return '<div class="langrow" role="group" aria-label="' + vT('اللغة','Langue','Language','Idioma') + '">' + b('ar','ع') + b('fr','FR') + b('en','EN') + b('es','ES') + '</div>';
 }
 function captureSheetValues(){
   const out = {};
@@ -3731,8 +4326,8 @@ document.addEventListener('click', (e) => {
     else if(a === 'help-sheet') openInfoSheet('help');
     else if(a === 'privacy-sheet') openInfoSheet('privacy');
     else if(a === 'set-country') setCountry(act.dataset.val);
-    else if(a === 'set-lang') setLang(['ar','fr','en'].indexOf(act.dataset.val) >= 0 ? act.dataset.val : 'ar');
-    else if(a === 'lang-toggle') setLang(LANG === 'ar' ? 'fr' : (LANG === 'fr' ? 'en' : 'ar'));
+    else if(a === 'set-lang') setLang(['ar','fr','en','es'].indexOf(act.dataset.val) >= 0 ? act.dataset.val : 'ar');
+    else if(a === 'lang-toggle') setLang(LANG === 'ar' ? 'fr' : (LANG === 'fr' ? 'en' : (LANG === 'en' ? 'es' : 'ar')));
     else if(a === 'cls') openCls();
     else if(a === 'set-cls') setCls(act.dataset.id, act.dataset.v);
     else if(a === 'networth') openNetWorth();
@@ -3752,6 +4347,7 @@ document.addEventListener('click', (e) => {
     else if(a === 'lang-ar') setLang('ar');
     else if(a === 'lang-fr') setLang('fr');
     else if(a === 'lang-en') setLang('en');
+    else if(a === 'lang-es') setLang('es');
     else if(a === 'sheet-lang'){ sheetLang(act.dataset.val); return; }
     else if(a === 'backup') openBackupSheet();
     else if(a === 'backup-share'){ saveBackupEmail(); shareBackup(); }
@@ -3825,7 +4421,7 @@ const SS_KEY = 'sb_publishable_ARD5mfY6Uv5Kc6i3fnnthg_gxqJcmbK';
 const SS_LS = 'masarif.ss.v1';
 let ss = ssLoad(), ssPushed = null, ssTimer = null, ssPullTimer = null, ssMerging = false;
 let ssPushWarned = false;
-function ssT(ar, fr, en){ if(LANG === 'en') return en || enOf(fr); return LANG === 'fr' ? fr : ar; }
+function ssT(ar, fr, en, es){ if(LANG === 'en') return en || enOf(fr); if(LANG === 'es') return es || esOf(fr); return LANG === 'fr' ? fr : ar; }
 function ssLoad(){ try{ return JSON.parse(localStorage.getItem(SS_LS) || '{}') || {}; }catch(e){ return {}; } }
 function ssSave(){ try{ localStorage.setItem(SS_LS, JSON.stringify(ss)); }catch(e){} }
 function ssOn(){ return !!(ss.token && ss.session); }
@@ -4162,7 +4758,7 @@ function ssDoJoin(){
 
 /* ================= نسخ محلية (7) + إرسال النسخة للإيميل ================= */
 const SNAP_LS = 'masarif.snap.v1', SNAP_MAX = 7, APP_VER = '1.1-beta';
-function snapT(ar, fr, en){ if(LANG === 'en') return en || enOf(fr); return LANG === 'fr' ? fr : ar; }
+function snapT(ar, fr, en, es){ if(LANG === 'en') return en || enOf(fr); if(LANG === 'es') return es || esOf(fr); return LANG === 'fr' ? fr : ar; }
 function snapAll(){ try{ const a = JSON.parse(localStorage.getItem(SNAP_LS) || '[]'); return Array.isArray(a) ? a : []; }catch(e){ return []; } }
 function snapWrite(list){ try{ localStorage.setItem(SNAP_LS, JSON.stringify(list.slice(0, SNAP_MAX))); return true; }catch(e){ return false; } }
 function snapTotals(st){
@@ -4303,7 +4899,7 @@ let vlt = (function(){ try{ return JSON.parse(localStorage.getItem(V_LS) || '{}'
 let vTimer = null, vMerging = false;
 function vSave(){ try{ localStorage.setItem(V_LS, JSON.stringify(vlt)); }catch(e){} }
 function vOn(){ return !!vlt.token; }
-function vT(ar, fr, en){ if(LANG === 'en') return en || enOf(fr); return LANG === 'fr' ? fr : ar; }
+function vT(ar, fr, en, es){ if(LANG === 'en') return en || enOf(fr); if(LANG === 'es') return es || esOf(fr); return LANG === 'fr' ? fr : ar; }
 function vPushedSet(){ if (!vlt.pushed || typeof vlt.pushed !== 'object') vlt.pushed = {}; return vlt.pushed; }
 function vMark(id){ vPushedSet()[id] = 1; vSave(); }
 function vInit(){
