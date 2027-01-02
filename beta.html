@@ -139,6 +139,7 @@
   .mv .amt.in{color:var(--green2)}
 
   html,body{max-width:100%;overflow-x:hidden}
+  #view{padding-bottom:104px}
   .tabbar{position:fixed;inset-inline:0;bottom:0;z-index:30;background:var(--card);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
   .tabbar .inner{max-width:100%;margin:0 auto;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));height:58px}
 .tabbar .inner>*{min-width:0}
@@ -2605,7 +2606,7 @@ function openDebts(){
   const inn = open.filter(d => d.dir === 'in').reduce((a,b) => a + debtLeft(b), 0);
   const row = d => `
     <div class="linkrow" style="border-top:0">
-      <span><b>${esc(d.name)}</b><br><span class="muted">${d.dir === 'out' ? vT('سلفتيه','Prêté') : vT('تسلّفتي منو','Emprunté de')} · ${d.date}${debtPaid(d) > 0 ? ' · خلص ' + fmt(debtPaid(d)) + ' من ' + fmt(d.amount) : ''}${d.note ? ' · ' + esc(d.note) : ''}</span></span>
+      <span><b>${esc(d.name)}</b><br><span class="muted">${d.dir === 'out' ? vT('سلفتيه','Prêté') : vT('تسلّفتي منو','Emprunté de')} · ${String(d.date || '').split('-').reverse().join('/')}${debtPaid(d) > 0 ? ' · خلص ' + fmt(debtPaid(d)) + ' من ' + fmt(d.amount) : ''}${d.note ? ' · ' + esc(d.note) : ''}</span></span>
       <span class="row" style="gap:8px">
         <b class="num" style="color:${d.dir === 'out' ? 'var(--green2)' : 'var(--red)'}">${fmt(debtLeft(d))}</b>
         ${(d.rate > 0 || d.months > 0) ? `<span class="muted" style="font-size:11px">${d.rate > 0 ? d.rate + '% · ' : ''}الكلفة ${fmt(debtCost(d))}</span>` : ''}
