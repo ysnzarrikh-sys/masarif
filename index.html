@@ -548,6 +548,31 @@ Object.assign(I18N, {
 /* ===== EN: ترجمة إنجليزية لكل نص فرنسي فالتطبيق (501 مدخل) ===== */
 /* ===== ES: الترجمة الإسبانية ===== */
 const ES = {
+'Aucune fuite': 'Ninguna fuga',
+'Nouvel article': 'Nuevo artículo',
+'Rappel de courses': 'Recordatorio de la compra',
+'Me rappeler': 'Recordarme',
+'Liste vide': 'Lista vacía',
+"Ajoute ce qu'il faut acheter": 'Añade lo que hay que comprar',
+'Prix': 'Precio',
+'Heure': 'Hora',
+'Emprunté': 'Tomado prestado',
+'Prêté': 'Prestado',
+'dépense': 'gasto',
+'revenu': 'ingreso',
+'tu dois': 'debes',
+'de plus': 'más',
+'Type': 'Tipo',
+'Note': 'Nota',
+'Dette': 'Deuda',
+'Ouverte': 'Abierta',
+'Réglée': 'Saldada',
+'Montant visé (DH)': 'Importe objetivo (DH)',
+'Nouvelle catégorie': 'Nueva categoría',
+'Nom de la catégorie': 'Nombre de la categoría',
+'Couleur': 'Color',
+'+ Nouvelle catégorie de dépense': '+ Nueva categoría de gasto',
+'+ Nouvelle catégorie de revenu': '+ Nueva categoría de ingreso',
 'Chiffre du mois figé': 'Cifra del mes fijada',
 'Petites dépenses répétées sur deux mois ou plus. Le total annuel est le chiffre à regarder.': 'Gastos pequeños repetidos en dos meses o más. El total anual es la cifra que hay que mirar.',
 'Ajoute une note aux dépenses récurrentes (café, abonnement…) pour les voir ici.': 'Añade una nota a los gastos recurrentes (café, suscripción…) para verlos aquí.',
@@ -1065,6 +1090,14 @@ const ES = {
 '− Épargne mise de côté': '− Ahorro apartado'
 };
 const ES_PAT = [
+  [/^Dépensé أقل بـ (.+)$/, m => 'Gastado ' + m[1] + ' menos'],
+  [/^(Nécessaire|Utile|Habitude) (\d+)%$/, m => esOf(m[1]) + ' ' + m[2] + '%'],
+  [/^Dépensé أكثر بـ (.+)$/, m => 'Gastado ' + m[1] + ' más'],
+  [/^Dépensé moins بـ (.+)$/, m => 'Gastado ' + m[1] + ' menos'],
+  [/^Dépensé (\d[\d.,]*) د\.م de plus$/, m => 'Gastado ' + m[1] + ' DH más'],
+  [/^Dépenses dans d'autres devises : (.+) \(hors calcul de ce mois\)\.$/, m => 'Gastos en otras divisas: ' + m[1] + ' (fuera del cálculo de este mes).'],
+  [/^Dépensé (.+) de plus$/, m => 'Gastado ' + m[1] + ' más'],
+  [/^Dépensé (.+) د\.م de plus$/, m => 'Gastado ' + m[1] + ' DH más'],
   [/^Tu as (.+) DH mis de côté non répartis\. Reste par mois = reste ÷ nombre de mois\.$/, m => 'Tienes ' + m[1] + ' DH apartados sin repartir. Pendiente por mes = pendiente ÷ número de meses.'],
   [/^(janvier|février|mars|avril|mai|juin|juillet|août|septembre|octobre|novembre|décembre) (\d{4})$/, m => esOf(m[1]) + ' ' + m[2]],
   [/^Jour (\d+) sur (\d+)$/, m => 'Día ' + m[1] + ' de ' + m[2]],
@@ -2868,9 +2901,9 @@ function clsHTML(){
   <section class="card">
     <h2>تصنيف الإنفاق <span class="muted" data-act="cls" style="color:var(--green2)">تعديل ›</span></h2>
     <div class="stats" style="margin-top:6px">
-      <div><small>ضروري ${pct(b.need)}%</small><b class="num">${masked() ? '••••' : fmt(b.need)}</b></div>
-      <div><small>مفيد ${pct(b.useful)}%</small><b class="num">${masked() ? '••••' : fmt(b.useful)}</b></div>
-      <div><small>عادة ${pct(b.habit)}%</small><b class="num">${masked() ? '••••' : fmt(b.habit)}</b></div>
+      <div><small>${vT('ضروري','Nécessaire','Essential','Esencial')} ${pct(b.need)}%</small><b class="num">${masked() ? '••••' : fmt(b.need)}</b></div>
+      <div><small>${vT('مفيد','Utile','Useful','Útil')} ${pct(b.useful)}%</small><b class="num">${masked() ? '••••' : fmt(b.useful)}</b></div>
+      <div><small>${vT('عادة','Habitude','Habit','Hábito')} ${pct(b.habit)}%</small><b class="num">${masked() ? '••••' : fmt(b.habit)}</b></div>
     </div>
   </section>`;
 }
