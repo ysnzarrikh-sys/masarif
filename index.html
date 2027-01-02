@@ -1249,7 +1249,7 @@ function markKept(){
   cfg.done[k] = true;
   cfg.log[k] = 'kept';
   save(); render();
-  toast(vT('تم اقتطاع ','Prélevé ') + fmt(amt) + ' قبل الإنفاق');
+  toast(vT('تم اقتطاع ' + fmt(amt) + ' قبل الإنفاق', 'Prélevé ' + fmt(amt) + ' avant dépense'));
 }
 function markSkipped(){
   const k = curMonthKey();
@@ -1459,7 +1459,7 @@ function saveWeekCap(){
   const v = parseAmount((document.getElementById('wCap') || {}).value);
   state.weekCap = (isFinite(v) && v > 0) ? Math.round(v * 100) / 100 : 0;
   save(); closeSheet(); render();
-  toast(state.weekCap > 0 ? 'السقف الأسبوعي: ' + fmt(state.weekCap) + ' د.م' : 'بلا سقف أسبوعي');
+  toast(state.weekCap > 0 ? vT('السقف الأسبوعي: ' + fmt(state.weekCap) + ' د.م', 'Plafond hebdo : ' + fmt(state.weekCap) + ' ' + curSym()) : vT('بلا سقف أسبوعي', 'Sans plafond hebdo'));
 }
 
 /* ============ رقم الاستقلال ============ */
@@ -1535,7 +1535,7 @@ function addAsset(){
 }
 function delAsset(id){
   const a = assetsList().find(x => x.id === id);
-  if(!confirm(vT('تحذف ','Supprimer ') + (a ? a.name : 'هاد الأصل') + '؟')) return;
+  if(!confirm(vT('تحذف ' + (a ? a.name : 'هاد الأصل') + '؟', 'Supprimer ' + (a ? a.name : 'cet actif') + ' ?'))) return;
   state.assets = assetsList().filter(x => x.id !== id);
   save(); openNetWorth(); render();
   toast(vT('تحذف الأصل','Supprimer l\'actif'));
@@ -1627,7 +1627,7 @@ function setCountry(code){
   state.country = code;
   if(CUR[c.cur]) state.currency = c.cur;
   save(); closeSheet(); render();
-  toast((LANG === 'fr' ? 'Pays : ' : 'البلد: ') + (LANG === 'fr' ? c.fr : c.ar));
+  toast(vT('البلد: ', 'Pays : ') + vT(c.ar, c.fr));
 }
 function pickSheetHTML(title, ph, rows){
   return '<h2 style="margin:8px 0 10px">' + title + '</h2>' +
@@ -1687,7 +1687,7 @@ function setCurrency(c){
   if(!CUR[c]) return;
   state.currency = c;
   save(); closeSheet(); render();
-  toast((LANG === 'fr' ? 'Devise : ' : 'العملة: ') + c);
+  toast(vT('العملة: ', 'Devise : ') + c);
 }
 function otherCurHTML(){
   const o = otherCurrencies(curMonthKey());
@@ -1699,7 +1699,7 @@ function otherCurHTML(){
 function uiState(){ if(!state.ui) state.ui = {hide:false, hideAll:false}; return state.ui; }
 function masked(){ const u = uiState(); return !!(u.hideAll || u.hide); }
 function toggleHide(){ const u = uiState(); if(u.hideAll){ u.hideAll = false; u.hide = false; } else { u.hide = !u.hide; } save(); render(); }
-function toggleHideAll(){ const u = uiState(); u.hideAll = !u.hideAll; if(!u.hideAll) u.hide = false; save(); render(); toast(u.hideAll ? 'المبالغ مخفية' : 'المبالغ ظاهرة'); }
+function toggleHideAll(){ const u = uiState(); u.hideAll = !u.hideAll; if(!u.hideAll) u.hide = false; save(); render(); toast(u.hideAll ? vT('المبالغ مخفية', 'Montants masqués') : vT('المبالغ ظاهرة', 'Montants visibles')); }
 function maskAmounts(root){
   if(!root || typeof document.createTreeWalker !== 'function' || typeof NodeFilter === 'undefined') return;
   const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, null);
@@ -2144,9 +2144,9 @@ function openMonthsSheet(){
         return `<button class="linkrow" data-pick-month="${k}" style="background:${on ? 'var(--mint)' : 'transparent'};border-radius:12px;padding:11px 10px">
           <span>
             <b style="font-size:14px">${monthName(k)}</b>
-            <span class="hint" style="display:block">مدخول ${fmt(c.income)} · مصروف ${fmt(c.expense)} · باقي ${fmt(c.balance)}</span>
+            <span class="hint" style="display:block">${vT('مدخول','Revenu')} ${fmt(c.income)} · ${vT('مصروف','Dépense')} ${fmt(c.expense)} · ${vT('باقي','Reste')} ${fmt(c.balance)}</span>
           </span>
-          <span class="num" style="font-size:12.5px;color:${c.balance >= 0 ? 'var(--green2)' : 'var(--red)'}">${c.savings > 0 ? 'دخر ' + fmt(c.savings) : ''}</span>
+          <span class="num" style="font-size:12.5px;color:${c.balance >= 0 ? 'var(--green2)' : 'var(--red)'}">${c.savings > 0 ? vT('دخر ','Épargné ') + fmt(c.savings) : ''}</span>
         </button>`;
       }).join('')}
     </div>
@@ -2351,7 +2351,7 @@ function saveCat(){
   }
   CATX = normCats(state.cats);
   save(); closeSheet(); render();
-  toast(catDraft.id ? 'تعدل الصنف' : 'تزاد الصنف');
+  toast(catDraft.id ? vT('تعدل الصنف', 'Catégorie modifiée') : vT('تزاد الصنف', 'Catégorie ajoutée'));
   catDraft = null;
 }
 function deleteCat(id, type){
@@ -2464,7 +2464,7 @@ function saveMovement(){
   save(); closeSheet();
   curMonth = rec.date.slice(0,7);
   render();
-  toast(wasEdit ? 'تعدلت الحركة' : 'تزادت الحركة');
+  toast(wasEdit ? vT('تعدلت الحركة', 'Opération modifiée') : vT('تزادت الحركة', 'Opération ajoutée'));
   if (typeof ssOn === 'function' && ssOn() && navigator.onLine === false) {
     setTimeout(() => toast(ssT('تسجلت فالهاتف — غادي تتصيفط ملي يرجع الاتصال', 'Enregistré sur le téléphone — envoyé dès le retour du réseau')), 1400);
   }
@@ -2476,7 +2476,7 @@ function togglePin(){
   if(!m) return;
   m.pin = !m.pin;
   save(); closeSheet(); render();
-  toast(m.pin ? 'تثبتت الحركة' : 'تحيد التثبيت');
+  toast(m.pin ? vT('تثبتت الحركة', 'Opération épinglée') : vT('تحيد التثبيت', 'Épinglage retiré'));
 }
 
 function deleteMovement(){
@@ -2535,7 +2535,7 @@ function saveCommit(){
     const i = state.commitments.findIndex(x => x.id === rec.id);
     if(i >= 0) state.commitments[i] = rec; else state.commitments.push(rec);
   } else state.commitments.push(rec);
-  save(); closeSheet(); render(); toast(draft.id ? 'تعدل الالتزام' : 'تزاد الالتزام');
+  save(); closeSheet(); render(); toast(draft.id ? vT('تعدل الالتزام', 'Engagement modifié') : vT('تزاد الالتزام', 'Engagement ajouté'));
 }
 
 function deleteCommit(){
@@ -2652,7 +2652,7 @@ function saveDebt(){
   const months = Math.max(0, Math.round(Number(parseAmount((document.getElementById('dMonths')||{}).value)) || 0));
   const monthly = Math.max(0, Number(parseAmount((document.getElementById('dMonthly')||{}).value)) || 0);
   state.debts.push({ id: uid('d'), name: name, amount: Math.round(amount*100)/100, dir: debtDir, date: String(date).slice(0,10), note: note, rate: rate, months: months, monthly: monthly, settled: false });
-  save(); openDebts(); render(); toast(debtDir === 'out' ? 'تسجل: عندو عندك' : 'تسجل: عليك');
+  save(); openDebts(); render(); toast(debtDir === 'out' ? vT('تسجل: عندو عندك', 'Enregistré : il te doit') : vT('تسجل: عليك', 'Enregistré : tu dois'));
 }
 function settleDebt(id){
   const d = state.debts.find(x => x.id === id);
@@ -2663,7 +2663,7 @@ function settleDebt(id){
     d.pays.push({ id: uid('p'), date: todayStr(), amount: left, note: '' });
   }
   d.settled = true; save(); openDebts(); render();
-  toast(d.dir === 'out' ? 'تسدد ليك ' + d.name : 'سددتي ل ' + d.name);
+  toast(d.dir === 'out' ? vT('تسدد ليك ' + d.name, 'Remboursé par ' + d.name) : vT('سددتي ل ' + d.name, 'Remboursé à ' + d.name));
 }
 function unsettleDebt(id){
   const d = state.debts.find(x => x.id === id);
@@ -2809,7 +2809,7 @@ function toggleWeeklyBackup(){
   const el = document.getElementById('bEmail');
   if(el && el.value) state.backup.email = String(el.value).trim().slice(0,120);
   save(); openBackupSheet(); render();
-  toast(state.backup.weekly ? 'غادي نذكروك كل أسبوع' : 'ما غاديش نذكروك');
+  toast(state.backup.weekly ? vT('غادي نذكروك كل أسبوع', 'Rappel chaque semaine activé') : vT('ما غاديش نذكروك', 'Rappel désactivé'));
 }
 function saveBackupEmail(){
   if(!state.backup) state.backup = {email:'', weekly:false, lastAt:null};
@@ -2861,7 +2861,7 @@ function doImport(file){
     if(next.goal) parts.push('هدف الادخار');
     if(next.debts.length) parts.push(next.debts.length + ' دين');
     if(next.shop.items.length) parts.push(next.shop.items.length + ' عنصر ف لائحة المشتريات');
-    if(!confirm(vT('استيراد ','Importer ') + parts.join(' و ') + '؟ غادي يعوض كل البيانات اللي كاينة دابا.')) return;
+    if(!confirm(vT('استيراد ' + parts.join(' و ') + '؟ غادي يعوض كل البيانات اللي كاينة دابا.', 'Importer ' + parts.join(', ') + ' ? Toutes les données actuelles seront remplacées.'))) return;
     state = next;
     save(); render();
     /* الاستيراد كيعوّض: نمسحو من السيرفر كل حركة ما بقاتش فالملف الجديد */
