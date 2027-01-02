@@ -548,6 +548,8 @@ Object.assign(I18N, {
 /* ===== EN: ترجمة إنجليزية لكل نص فرنسي فالتطبيق (501 مدخل) ===== */
 /* ===== ES: الترجمة الإسبانية ===== */
 const ES = {
+'Changer le rappel': 'Cambiar el recordatorio',
+'Retirer': 'Quitar',
 'Achetés': 'Comprados',
 'Effacer les achetés': 'Borrar los comprados',
 'Plafond (DH)': 'Tope (DH)',
@@ -1095,6 +1097,7 @@ const ES = {
 '− Épargne mise de côté': '− Ahorro apartado'
 };
 const ES_PAT = [
+  [/^(\d+) jours?$/, m => m[1] + (m[1] === '1' ? ' día' : ' días')],
   [/^(\d+) personne\(s\)$/, m => m[1] === '1' ? '1 persona' : m[1] + ' personas'],
   [/^Dépensé أقل بـ (.+)$/, m => 'Gastado ' + m[1] + ' menos'],
   [/^(Nécessaire|Utile|Habitude) (\d+)%$/, m => esOf(m[1]) + ' ' + m[2] + '%'],
@@ -1154,6 +1157,8 @@ function esOf(fr){
 }
 function tgt(fr){ return LANG === 'es' ? esOf(fr) : enOf(fr); }
 const EN = {
+'Changer le rappel': 'Change reminder',
+'Retirer': 'Remove',
 'Achetés': 'Bought',
 'Effacer les achetés': 'Clear bought',
 'Heure': 'Time',
@@ -3332,7 +3337,7 @@ function settingsHTML(){
   <div class="top" style="padding-top:18px"><b style="font-size:19px">${T('الإعدادات', 'Réglages')}</b><span class="muted" style="font-size:12px">${T('كل شي فبلاصتو', 'Tout à sa place')}</span></div>
 
   ${grp(T('البيانات', 'Données'), T('النسخ و الاسترجاع', 'Copies et restauration'), `
-    ${row('backup', T('نسخة احتياطية', 'Copie de sauvegarde'), T('ملف فيه كلشي (JSON + CSV) — تصيفطو بالإيميل ولا واتساب', 'Un fichier avec tout (JSON + CSV) — envoi par e-mail ou WhatsApp'), `<span class="muted" style="font-size:12px">${lastBackup === null ? T('ما كاين حتى نسخة', 'Aucune copie') : T('آخر نسخة من ' + lastBackup + ' يوم', 'Dernière copie il y a ' + lastBackup + ' j')}</span>`)}
+    ${row('backup', T('نسخة احتياطية', 'Copie de sauvegarde'), T('ملف فيه كلشي (JSON + CSV) — تصيفطو بالإيميل ولا واتساب', 'Un fichier avec tout (JSON + CSV) — envoi par e-mail ou WhatsApp'), `<span class="muted" style="font-size:12px">${lastBackup === null ? T('ما كاين حتى نسخة', 'Aucune copie', 'No copy yet', 'Ninguna copia') : (LANG === 'ar' ? ('آخر نسخة من ' + lastBackup + ' يوم') : LANG === 'fr' ? ('Dernière copie il y a ' + lastBackup + ' j') : LANG === 'en' ? ('Last copy ' + lastBackup + (lastBackup === 1 ? ' day' : ' days') + ' ago') : ('Última copia hace ' + lastBackup + (lastBackup === 1 ? ' día' : ' días')))}</span>`)}
     ${row('import', T('استيراد نسخة', 'Importer une copie'), T('كيعوّض البيانات اللي كاينة دابا', 'Remplace les données actuelles'))}
     <!--VAULT-->
     <!--SNAPS-->
@@ -3356,7 +3361,7 @@ function settingsHTML(){
     ${row('savings', T('الادخار الشهري', 'Épargne mensuelle'), T('شحال كتعزل هاد الشهر — كيتحسب من المتاح للصرف', 'Combien tu mets de côté ce mois — déduit du disponible'), `<b class="num" style="font-size:13px">${fmt(c.savings)} ${T('د.م', 'DH')}</b>`)}
     ${row('weekcap', T('السقف الأسبوعي', 'Plafond hebdomadaire'), T('حد للمصاريف اليومية فالأسبوع — صفر يعني بلا سقف', 'Limite des dépenses quotidiennes par semaine — zéro = sans limite'), `<span class="muted" style="font-size:12px">${Number(state.weekCap) > 0 ? fmt(state.weekCap) + ' ' + T('د.م', 'DH') : T('بلا سقف', 'Sans plafond')}</span>`)}
     ${row('cats-edit', T('الأصناف', 'Catégories'), T('زيد ولا بدل صنف مصروف ولا مدخول', 'Ajoute ou modifie une catégorie de dépense ou de revenu'), `<span class="muted" style="font-size:12px">${catsOf('expense').length} / ${catsOf('income').length}</span>`)}
-    ${row('shop', T('لائحة المشتريات', 'Liste d’achats'), T('قائمة قبل ما تشري، و شحال غادي تصرف تقريباً', 'Une liste avant d’acheter, et le total approximatif'), `<span class="muted" style="font-size:12px">${shopPending().length ? shopPending().length + ' ' + T('باقي', 'restant(s)') : T('خاوية', 'Vide')}</span>`)}
+    ${row('shop', T('لائحة المشتريات', 'Liste d’achats'), T('قائمة قبل ما تشري، و شحال غادي تصرف تقريباً', 'Une liste avant d’acheter, et le total approximatif'), `<span class="muted" style="font-size:12px">${shopPending().length ? (LANG === 'ar' ? shopPending().length + ' باقي' : LANG === 'fr' ? shopPending().length + (shopPending().length === 1 ? ' restant' : ' restants') : LANG === 'en' ? shopPending().length + ' left' : shopPending().length + (shopPending().length === 1 ? ' restante' : ' restantes')) : T('خاوية', 'Vide', 'Empty', 'Vacía')}</span>`)}
     <div class="divider"></div>
     <div class="row" style="justify-content:space-between;align-items:center;padding:2px 0">
       <span>${T('رقم الاستقلال المالي', 'Nombre d’indépendance')}<br><span class="muted">${T('مصاريفك السنوية × 25 — مرجع، ماشي وعد', 'Dépenses annuelles × 25 — un repère, pas une promesse')}</span></span>
@@ -3565,7 +3570,7 @@ function shopCardHTML(){
   return `<section class="card">
     <h2>${vT('لائحة المشتريات','Liste de courses')} <span class="muted" data-act="shop" style="color:var(--green2)">${p.length ? vT('تعديل ›','Modifier ›') : vT('عرض ›','Voir ›')}</span></h2>
     <div class="linkrow" data-act="shop" style="border-top:0">
-      <span>${p.length ? p.length + (LANG === 'es' ? (p.length === 1 ? ' restante' : ' restantes') : LANG === 'en' ? (p.length === 1 ? ' left' : ' left') : vT(' عنصر باقي',' restant(s)')) : vT('كلشي تشرا ✓','Tout est acheté ✓')}<br><span class="muted">${p.length && t > 0 ? vT('تقريباً ','environ ','about ','aprox. ') + fmt(t) + ' ' + curSym() : vT('دوس باش تزيد عناصر','Touche pour ajouter')}</span></span>
+      <span>${p.length ? p.length + (LANG === 'es' ? (p.length === 1 ? ' restante' : ' restantes') : LANG === 'en' ? ' left' : LANG === 'fr' ? (p.length === 1 ? ' restant' : ' restants') : vT(' عنصر باقي',' restant(s)')) : vT('كلشي تشرا ✓','Tout est acheté ✓')}<br><span class="muted">${p.length && t > 0 ? vT('تقريباً ','environ ','about ','aprox. ') + fmt(t) + ' ' + curSym() : vT('دوس باش تزيد عناصر','Touche pour ajouter')}</span></span>
       <span class="chev">‹</span>
     </div>
   </section>`;
@@ -3583,7 +3588,7 @@ function openShopSheet(){ LAST_SHEET_OPENER = function(){ try{ openShopSheet(); 
   openSheet(`
     <div class="handle"></div>
     <h3>${vT('لائحة المشتريات','Liste de courses')}</h3>
-    <p class="hint" style="margin-bottom:10px">${pend.length ? pend.length + (LANG === 'es' ? (pend.length === 1 ? ' restante' : ' restantes') : LANG === 'en' ? ' left' : vT(' عنصر باقي',' restant(s)')) + (shopTotal() > 0 ? vT(' · تقريباً ',' · environ ',' · about ',' · aprox. ') + fmt(shopTotal()) + ' ' + curSym() : '') : vT('كلشي تشرا ✓','Tout est acheté ✓')}</p>
+    <p class="hint" style="margin-bottom:10px">${pend.length ? pend.length + (LANG === 'es' ? (pend.length === 1 ? ' restante' : ' restantes') : LANG === 'en' ? ' left' : LANG === 'fr' ? (pend.length === 1 ? ' restant' : ' restants') : vT(' عنصر باقي',' restant(s)')) + (shopTotal() > 0 ? vT(' · تقريباً ',' · environ ',' · about ',' · aprox. ') + fmt(shopTotal()) + ' ' + curSym() : '') : vT('كلشي تشرا ✓','Tout est acheté ✓')}</p>
     <label class="field" style="margin:0 0 8px"><small>عنصر جديد</small><input id="shopName" maxlength="40" placeholder="${vT('مثلا: خبز، حليب','Ex. : pain, lait','e.g. bread, milk','Ej.: pan, leche')}"></label>
     <div class="row" style="gap:8px;align-items:flex-end">
       <label class="field" style="flex:0 0 96px;margin:0"><small>${vT('الثمن','Prix','Price','Precio')}</small><input id="shopPrice" inputmode="decimal" placeholder="0" style="width:100%;min-width:0"></label>
@@ -3595,7 +3600,7 @@ function openShopSheet(){ LAST_SHEET_OPENER = function(){ try{ openShopSheet(); 
     </div>
     <div class="divider"></div>
     <h2 style="font-size:13px">التذكير بالشراء</h2>
-    <p class="hint" style="margin:6px 0 8px">${state.shop && state.shop.remindAt ? 'التذكير مضبوط على ' + esc(state.shop.remindAt.replace('T', ' ')) : 'ما كاين تذكير. التطبيق كيذكرك و هو محلول.'}</p>
+    <p class="hint" style="margin:6px 0 8px">${state.shop && state.shop.remindAt ? vT('التذكير مضبوط على ','Rappel réglé sur ','Reminder set for ','Recordatorio fijado en ') + esc(state.shop.remindAt.replace('T', ' ')) : vT('ما كاين تذكير. التطبيق كيذكرك و هو محلول.','Aucun rappel. L\'application te rappelle quand elle est ouverte.','No reminder. The app reminds you while it is open.','Sin recordatorios. La aplicación te avisa cuando está abierta.')}</p>
     <div class="row" style="gap:8px;align-items:flex-end">
       <label class="field" style="flex:1;margin:0"><small>الوقت</small><input id="shopWhen" type="time" value="${(state.shop && state.shop.remindAt) ? state.shop.remindAt.slice(11, 16) : '18:00'}"></label>
       <button class="btn ghost" data-act="shop-remind">${(state.shop && state.shop.remindAt) ? 'بدل التذكير' : 'ذكّرني'}</button>
@@ -4668,7 +4673,7 @@ function ssCard(){
       <div style="display:flex;gap:8px;flex-wrap:wrap;margin:10px 0">
         <button class="btn" type="button" onclick="ssCopyLink()">${ssT('انسخ الرابط', 'Copier le lien')}</button>
         <button class="btn" type="button" onclick="ssShareLink()">${ssT('صيفط للشريك', 'Envoyer au partenaire')}</button>
-        <button class="btn" type="button" onclick="ssPullNow().then(n=>toast(n?ssT('تحدّثت '+n+' حركة',''+n+' opération(s) mise(s) à jour',''+n+' operation(s) updated',''+n+(n === 1 ? ' operación actualizada' : ' operaciones actualizadas')):ssT('كلشي محدّث','Tout est à jour')))">${ssT('حدّث دابا', 'Actualiser')}</button>
+        <button class="btn" type="button" onclick="ssPullNow().then(n=>toast(n?ssT('تحدّثت '+n+' حركة',''+n+(n === 1 ? ' opération mise à jour' : ' opérations mises à jour'),''+n+(n === 1 ? ' operation updated' : ' operations updated'),''+n+(n === 1 ? ' operación actualizada' : ' operaciones actualizadas')):ssT('كلشي محدّث','Tout est à jour')))">${ssT('حدّث دابا', 'Actualiser')}</button>
       </div>
       <div class="muted" style="font-size:12.5px">${ssT('الأعضاء:', 'Membres :')} ${members.length ? esc(members.join(' · ')) : '—'}</div>
       ${ss.pin ? `<div class="muted" style="font-size:12.5px;margin-top:4px">${ssT('كود الدخول (PIN):', 'Code d\'entrée (PIN) :')} <b class="num" dir="ltr">${esc(String(ss.pin))}</b></div>` : ''}
@@ -4801,7 +4806,7 @@ function ssDoJoin(){
     ssPushLocal(true).then(() => ssPullNow()).then(() => {
       const added = Math.max(0, (state.movements || []).length - beforeJoin);
       if (typeof render === 'function') render();
-      toast(ssT('دخلت للمساحة · ' + added + ' حركة جديدة', 'Espace rejoint · ' + added + ' nouvelle(s)', 'Joined the space · ' + added + ' new', 'Te has unido al espacio · ' + added + (added === 1 ? ' nueva' : ' nuevas')));
+      toast(ssT('دخلت للمساحة · ' + added + ' حركة جديدة', 'Espace rejoint · ' + added + (added === 1 ? ' nouvelle' : ' nouvelles'), 'Joined the space · ' + added + ' new', 'Te has unido al espacio · ' + added + (added === 1 ? ' nueva' : ' nuevas')));
     });
   }).catch(() => toast(ssT('ما كاينش اتصال', 'Pas de connexion')));
 }
@@ -5108,10 +5113,14 @@ function vAdopt(){
     const when = snapAt ? String(snapAt).slice(0, 16).replace('T', ' ') : '';
     if (snapApplied) {
       toast(vT('تسترجعت ' + n + ' حركة + الميزانية و الديون و الأهداف من نسخة ' + when,
-               n + ' opération(s) + budget, dettes et objectifs depuis la copie du ' + when));
+               n + (n === 1 ? ' opération' : ' opérations') + ' + budget, dettes et objectifs depuis la copie du ' + when,
+               n + (n === 1 ? ' operation' : ' operations') + ' + budget, debts and goals from the copy of ' + when,
+               n + (n === 1 ? ' operación' : ' operaciones') + ' + presupuesto, deudas y objetivos desde la copia del ' + when));
     } else {
       toast(vT('تسترجعت ' + n + ' حركة فقط — ما كاينش نسخة كاملة فالسيرفر، الميزانية و الديون و الأهداف ما ترجعوش.',
-               n + ' opération(s) seulement — aucune copie complète sur le serveur : budget, dettes et objectifs non restaurés.'));
+               n + (n === 1 ? ' opération' : ' opérations') + ' seulement — aucune copie complète sur le serveur : budget, dettes et objectifs non restaurés.',
+               n + (n === 1 ? ' operation' : ' operations') + ' only — no full copy on the server: budget, debts and goals not restored.',
+               n + (n === 1 ? ' operación' : ' operaciones') + ' solamente — no hay copia completa en el servidor: presupuesto, deudas y objetivos sin restaurar.'));
     }
   });
 }
