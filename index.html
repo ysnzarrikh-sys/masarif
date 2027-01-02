@@ -3808,12 +3808,21 @@ function ssPullDebts(){
 
 
 /* ================= نسخة احتياطية فالسيرفر (يومية) ================= */
+function vSnapWhy(r){
+  const why = (r && r.why) || '';
+  if (why === 'nocode') return vT('ما كاينش كود استرجاع — صاوبو الأول', 'Aucun code de récupération — crée-le d\'abord');
+  if (why === 'soon') return vT('النسخة كتتصاوب مرة ف 20 ساعة — الجاية من بعد ' + ((r && r.hours) || 1) + ' ساعة',
+                                 'Une copie toutes les 20 h — prochaine dans ' + ((r && r.hours) || 1) + ' h');
+  if (why === 'empty') return vT('ما كاين حتى حركة باش نتصاوب نسخة', 'Aucune opération à copier');
+  return vT('ما تصاوبت حتى نسخة', 'Aucune copie créée');
+}
 function vSnapMaybe(){
-  if (!vOn()) return Promise.resolve();
+  if (!vOn()) return Promise.resolve({ok:false, why:'nocode'});
   const last = vlt.snapAt ? Date.parse(vlt.snapAt) : 0;
-  if (Date.now() - last < 20 * 3600 * 1000) return Promise.resolve();
+  const waitMs = 20 * 3600 * 1000 - (Date.now() - last);
+  if (waitMs > 0) return Promise.resolve({ok:false, why:'soon', hours: Math.max(1, Math.ceil(waitMs / 3600000))});
   const t = snapTotals(state);
-  if (!t.count) return Promise.resolve();
+  if (!t.count) return Promise.resolve({ok:false, why:'empty'});
   return ssRpc('ms_vault_snap_set', { p_token: vlt.token, p_snap: { at: new Date().toISOString(), count: t.count, total: t.total, data: JSON.stringify(state) } })
     .then(r => { if (r && r.ok) { vlt.snapAt = new Date().toISOString(); vSave(); } return r; })
     .catch(() => null);
@@ -3841,7 +3850,7 @@ function vSnapRow(){
   return `<div class="divider"></div>
     <div class="muted" style="font-size:12.5px">${vT('نسخة السيرفر:', 'Copie serveur :')} ${when ? '<b class="num" dir="ltr">' + esc(when) + '</b>' : vT('ما كاينش بعد', 'pas encore')}</div>
     <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px">
-      <button class="btn" type="button" onclick="vSnapMaybe().then(r=>{render();toast(r&&r.ok?vT('تصاوبت نسخة فالسيرفر','Copie serveur créée'):vT('ما تصاوبت والو','Rien créé'))})">${vT('صاوب نسخة فالسيرفر', 'Copier sur le serveur')}</button>
+      <button class="btn" type="button" onclick="vSnapMaybe().then(r=>{render();toast(r&&r.ok?vT('تصاوبت نسخة فالسيرفر','Copie serveur créée'):vSnapWhy(r))})">${vT('صاوب نسخة فالسيرفر', 'Copier sur le serveur')}</button>
       <button class="btn" type="button" onclick="vSnapRestore()">${vT('رجّع من السيرفر', 'Restaurer du serveur')}</button>
     </div>`;
 }
