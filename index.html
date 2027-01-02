@@ -632,7 +632,7 @@ const EN = {
 'Code d\'entrée (PIN) :': 'Entry code (PIN): ',
 'Code de l\'espace :': 'Space code: ',
 'Code de récupération': 'Recovery code',
-'Code de récupération de Mes dépenses : ': 'Mes dépenses recovery code: ',
+'Code de récupération de Mes dépenses : ': 'My expenses recovery code: ',
 'Code incorrect': 'Incorrect code',
 'Code invalide': 'Invalid code',
 'Code partagé': 'Code shared',
@@ -642,7 +642,7 @@ const EN = {
 'Comment c\'est calculé': 'How it is calculated',
 'Comment est calculé le disponible': 'How available is calculated',
 'Confidentialité': 'Privacy',
-'Copie Mes dépenses': 'Mes dépenses copy',
+'Copie Mes dépenses': 'My expenses copy',
 'Copie créée': 'Copy created',
 'Copie de sauvegarde': 'Backup copy',
 'Copie exportée': 'Copy exported',
@@ -734,7 +734,7 @@ const EN = {
 'Espace créé, mais la connexion a échoué': 'Space created, but joining failed',
 'Espace introuvable': 'Space not found',
 'Espace partagé': 'Shared space',
-'Espace partagé dans Mes dépenses : ': 'Shared space in Mes dépenses: ',
+'Espace partagé dans Mes dépenses : ': 'Shared space in My expenses: ',
 'Espace supprimé': 'Space deleted',
 'Ex. : Hassan, ma tante': 'e.g. Hassan, my aunt',
 'Ex. : courses': 'e.g. groceries',
@@ -817,8 +817,8 @@ const EN = {
 'Membres :': 'Members: ',
 'Mensualité': 'Instalment',
 'Mensualité (facultatif)': 'Instalment (optional)',
-'Mes dépenses': 'Mes dépenses',
-'Mes dépenses · version 1.0': 'Mes dépenses · version 1.0',
+'Mes dépenses': 'My expenses',
+'Mes dépenses · version 1.0': 'My expenses · version 1.0',
 'Mis de côté ce mois · compté dans les engagements': 'Set aside this month · counted in engagements',
 'Modifier': 'Edit',
 'Modifier l\'opération': 'Edit the operation',
@@ -950,7 +950,7 @@ const EN = {
 'Santé': 'Health',
 'Sauvegarde': 'Backup',
 'Sauvegarde (e-mail / fichier)': 'Backup (email / file)',
-'Sauvegarde de Mes dépenses': 'Mes dépenses backup',
+'Sauvegarde de Mes dépenses': 'My expenses backup',
 'Session expirée, reconnecte-toi': 'Session expired, sign in again',
 'Si tu vides les données du navigateur ou changes de téléphone, les données disparaissent. Exporte une copie de temps en temps.': 'If you clear the browser data or change phone, the data is gone. Export a copy from time to time.',
 'Solde': 'Balance',
@@ -1110,7 +1110,7 @@ const I18N_PAT = [
   [/^حتى (.+) · (\d+) شهر$/, m => LANG === 'fr' ? ('Jusqu\'à ' + trMonth(m[1]) + ' · ' + m[2] + ' mois') : ('حتى ' + m[1] + ' · ' + m[2] + ' شهر')],
   [/^حتى (.+)$/, m => LANG === 'fr' ? ('Jusqu\'à ' + trMonth(m[1])) : ('حتى ' + m[1])],
   [/^د.م · عليك$/, () => LANG === 'fr' ? 'DH · tu dois' : 'د.م · عليك'],
-  [/^مصاريف$/, () => LANG === 'fr' ? 'Mes dépenses' : 'مصاريف'],
+  [/^مصاريف$/, () => LANG === 'ar' ? 'مصاريف' : 'My expenses'],
   [/^(\d{1,2}) (\S+) (\d{4})$/, m => (m[1] + ' ' + (I18N[m[2]] ? I18N[m[2]][LANG === 'fr' ? 1 : 0] : m[2]) + ' ' + m[3])],
   [/^(\S+) (\d{4})$/, m => ((I18N[m[1]] ? I18N[m[1]][LANG === 'fr' ? 1 : 0] : m[1]) + ' ' + m[2])],
   [/^الرصيد (.+) − التزامات (.+)$/, m => LANG === 'fr' ? ('Solde ' + m[1] + ' − engagements ' + m[2]) : ('الرصيد ' + m[1] + ' − التزامات ' + m[2])],
@@ -3603,8 +3603,8 @@ document.addEventListener('click', (e) => {
     else if(a === 'help-sheet') openInfoSheet('help');
     else if(a === 'privacy-sheet') openInfoSheet('privacy');
     else if(a === 'set-country') setCountry(act.dataset.val);
-    else if(a === 'set-lang') setLang(act.dataset.val === 'fr' ? 'fr' : 'ar');
-    else if(a === 'lang-toggle') setLang(LANG === 'fr' ? 'ar' : 'fr');
+    else if(a === 'set-lang') setLang(['ar','fr','en'].indexOf(act.dataset.val) >= 0 ? act.dataset.val : 'ar');
+    else if(a === 'lang-toggle') setLang(LANG === 'ar' ? 'fr' : (LANG === 'fr' ? 'en' : 'ar'));
     else if(a === 'cls') openCls();
     else if(a === 'set-cls') setCls(act.dataset.id, act.dataset.v);
     else if(a === 'networth') openNetWorth();
