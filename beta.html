@@ -548,6 +548,14 @@ Object.assign(I18N, {
 /* ===== EN: ترجمة إنجليزية لكل نص فرنسي فالتطبيق (501 مدخل) ===== */
 /* ===== ES: الترجمة الإسبانية ===== */
 const ES = {
+'Chiffre du mois figé': 'Cifra del mes fijada',
+'Petites dépenses répétées sur deux mois ou plus. Le total annuel est le chiffre à regarder.': 'Gastos pequeños repetidos en dos meses o más. El total anual es la cifra que hay que mirar.',
+'Ajoute une note aux dépenses récurrentes (café, abonnement…) pour les voir ici.': 'Añade una nota a los gastos recurrentes (café, suscripción…) para verlos aquí.',
+'Nouvel objectif': 'Nuevo objetivo',
+'+ Nouvel objectif': '+ Nuevo objetivo',
+'Ajouter': 'Añadir',
+'Ajouter un actif': 'Añadir un activo',
+"Un code d'un autre téléphone ?": '¿Un código de otro teléfono?',
 'سياسة الخصوصية': 'Política de privacidad',
 "Aucun rappel. L'application te rappelle quand elle est ouverte.": 'Sin recordatorios. La aplicación te avisa cuando está abierta.',
 'مساعدة': 'Ayuda',
@@ -1067,6 +1075,9 @@ const ES_PAT = [
   [/^Chaque colonne = un jour · max : (.+) DH$/, m => 'Cada columna es un día · máx.: ' + m[1] + ' DH'],
   [/^Reste (\d+) jours? · moyenne sur (\d+) jours?$/, m => 'Quedan ' + m[1] + ' días · media sobre ' + m[2] + ' días'],
   [/^Réparti (.+) sur (.+)$/, m => 'Repartido ' + m[1] + ' de ' + m[2]],
+  [/^Réparti (\d[\d.,]*) DH$/, m => 'Repartido ' + m[1] + ' DH'],
+  [/^Réparti (.+)$/, m => 'Repartido ' + m[1]],
+  [/^Saisis le total reçu en (.+) pour calculer le solde\. Un autre revenu plus tard \? Enregistre-le séparément\.$/, m => 'Introduce el total recibido en ' + (ES[(m[1]||'').split(' ')[0]] ? esOf(m[1]) : m[1]) + ' para calcular el saldo. ¿Otro ingreso más tarde? Regístralo aparte.'],
   [/^(.*) · (\d+)% des dépenses$/, m => esOf(m[1]) + ' · ' + m[2] + '% de los gastos'],
   [/^calculé sur (\d+) jours?$/, m => 'calculado sobre ' + m[1] + ' días'],
   [/^hier · revenu$/, () => 'ayer · ingreso'],
