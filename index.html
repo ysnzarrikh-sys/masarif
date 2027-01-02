@@ -548,7 +548,7 @@ const I18N_REV = (function(){
 const I18N_PAT = [
   [/^اليوم (\d+) من (\d+)$/, m => LANG === 'fr' ? ('Jour ' + m[1] + ' sur ' + m[2]) : ('اليوم ' + m[1] + ' من ' + m[2])],
   [/^باقي (\d+) يوم ف الشهر · المعدل محسوب على (\d+) يوم$/, m => LANG === 'fr' ? ('Reste ' + m[1] + ' jour' + (m[1]==='1'?'':'s') + ' · moyenne sur ' + m[2] + ' jours') : ('الباقي ' + m[1] + ' يوماً في الشهر · المعدل محسوب على ' + m[2] + ' يوم')],
-  [/^(\d+) حركة$/, m => LANG === 'fr' ? (m[1] + ' opérations') : (m[1] + ' حركة')],
+  [/^(\d+) حركة$/, m => LANG === 'fr' ? (m[1] + (m[1]==='1' ? ' opération' : ' opérations')) : (m[1] + ' حركة')],
   [/^(\d+) التزام$/, m => LANG === 'fr' ? (m[1] + ' engagements') : (m[1] + ' التزام')],
   [/^(\d+) دين مفتوح$/, m => LANG === 'fr' ? (m[1] + ' dettes ouvertes') : (m[1] + ' دين مفتوح')],
   [/^(\d+) واحد$/, m => LANG === 'fr' ? (m[1] + ' personne(s)') : (m[1] + ' شخص')],
@@ -1832,7 +1832,7 @@ function homeHTML(){
 
   <section class="card">
     <h2>آخر الحركات <span class="muted" data-act="go-list" style="color:var(--green2)">شوف الكل ›</span></h2>
-    ${recent.length ? recent.map(mvRowHTML).join('') : `<div class="empty"><b>ما كاين حتى حركة هاد الشهر</b>دوس على + باش تزيد أول وحدة</div>`}
+    ${recent.length ? recent.map(mvRowHTML).join('') : `<div class="empty"><b>${vT('ما كاين حتى حركة هاد الشهر','Aucune opération ce mois')}</b>${vT('دوس على + باش تزيد أول وحدة','Touche + pour ajouter la première')}</div>`}
   </section>`;
 }
 
@@ -2427,7 +2427,7 @@ function setMonthlyIncome(amount){
     state.zeroIncomeMonths[curMonth] = true;
   } else {
     state.movements.push({
-      id: uid('m'), type:'income', cat:'other_in', amount, note:'مدخول الشهر',
+      id: uid('m'), type:'income', cat:'other_in', amount, note: vT('مدخول الشهر','Revenu du mois'),
       date: defaultDate(), createdAt: new Date().toISOString(), billId:null, cur: curCode()
     });
   }
@@ -2613,7 +2613,7 @@ function openDebts(){
     <div class="handle"></div>
     <h3>${vT('الديون و السلف','Dettes et prêts')}</h3>
     <p class="hint" style="margin-bottom:12px">عند الناس عندك <b class="num">${fmt(out)}</b> د.م · عليك <b class="num">${fmt(inn)}</b> د.م. الديون ما كتدخلش ف حساب الشهر.</p>
-    ${open.length ? open.map(row).join('') : '<div class="empty" style="padding:10px 0 4px"><b>ما كاين حتى دين</b>سجّل اللي سلفتيه ولا اللي تسلّفتيه</div>'}
+    ${open.length ? open.map(row).join('') : '<div class="empty" style="padding:10px 0 4px"><b>' + vT('ما كاين حتى دين','Aucune dette') + '</b>' + vT('سجّل اللي سلفتيه ولا اللي تسلّفتيه','Note ce que tu as prêté ou emprunté') + '</div>'}
     <div class="divider"></div>
     <div class="seg" id="segDebt">
       <button type="button" class="${debtDir === 'out' ? 'on' : ''}" data-debt-dir="out">سلفت فلوس</button>
