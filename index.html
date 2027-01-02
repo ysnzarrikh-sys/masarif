@@ -2719,19 +2719,20 @@ function togglePaid(cid){
 function backupJSON(){ return JSON.stringify({ app:'masarif', version:2, exportedAt:new Date().toISOString(), data:state }, null, 2); }
 function csvCell(v){ const t = String(v == null ? '' : v); return /[",\n]/.test(t) ? '"' + t.replace(/"/g,'""') + '"' : t; }
 function backupCSV(){
-  const rows = [['القسم','التاريخ','النوع','الاسم','المبلغ','ملاحظة']];
+  /* D11: العناوين و القيم كيتبعو اللغة — مستعمل فرنسي كيعطي هاد الملف لمحاسب */
+  const L = (ar, fr) => vT(ar, fr);
+  const catName = c => { const cat = catById(c); return cat ? catLabel(cat) : String(c || ''); };
+  const rows = [[L('القسم','Section'), L('التاريخ','Date'), L('النوع','Type'), L('الاسم','Nom'), L('المبلغ','Montant'), L('ملاحظة','Note')]];
   state.movements.slice().sort((a,b) => (a.date||'').localeCompare(b.date||'')).forEach(m => {
-    const cat = catById(m.cat);
-    rows.push(['حركة', m.date, m.type === 'income' ? 'مدخول' : 'مصروف', cat ? cat.name : m.cat, m.amount, m.note || '']);
+    rows.push([L('حركة','Opération'), m.date, m.type === 'income' ? L('مدخول','Revenu') : L('مصروف','Dépense'), catName(m.cat), m.amount, m.note || '']);
   });
-  state.commitments.forEach(c => rows.push(['التزام', c.startMonth || '', c.kind === 'installment' ? ('تقسيط ' + (c.months||1) + ' شهر') : 'كل شهر', c.name, c.amount, 'نهار ' + (c.day||1)]));
-  (state.debts||[]).forEach(d => rows.push(['دين', d.date, d.dir === 'out' ? 'سلفت' : 'تسلّفت', d.name, d.amount, (d.settled ? 'تسدد' : 'مفتوح') + (d.note ? ' · ' + d.note : '')]));
+  state.commitments.forEach(c => rows.push([L('التزام','Engagement'), c.startMonth || '', c.kind === 'installment' ? L('تقسيط ' + (c.months||1) + ' شهر', 'Échéance ' + (c.months||1) + ' mois') : L('كل شهر','Mensuel'), c.name, c.amount, L('نهار ','Jour ') + (c.day||1)]));
+  (state.debts||[]).forEach(d => rows.push([L('دين','Dette'), d.date, d.dir === 'out' ? L('سلفت','Prêté') : L('تسلّفت','Emprunté'), d.name, d.amount, (d.settled ? L('تسدد','Réglée') : L('مفتوح','Ouverte')) + (d.note ? ' · ' + d.note : '')]));
   Object.keys(state.budgets || {}).forEach(k => Object.keys(state.budgets[k]).forEach(cid => {
-    const cat = catById(cid);
-    rows.push(['ميزانية', k, 'حد', cat ? cat.name : cid, state.budgets[k][cid], '']);
+    rows.push([L('ميزانية','Budget'), k, L('حد','Limite'), catName(cid), state.budgets[k][cid], '']);
   }));
-  Object.keys(state.savings || {}).forEach(k => { if(state.savings[k]) rows.push(['ادخار', k, 'عزل', '', state.savings[k], '']); });
-  if(state.goal) rows.push(['هدف', state.goal.byMonth || '', 'هدف ادخار', state.goal.name, state.goal.target, '']);
+  Object.keys(state.savings || {}).forEach(k => { if(state.savings[k]) rows.push([L('ادخار','Épargne'), k, L('عزل','Mis de côté'), '', state.savings[k], '']); });
+  if(state.goal) rows.push([L('هدف','Objectif'), state.goal.byMonth || '', L('هدف ادخار','Objectif épargne'), state.goal.name, state.goal.target, '']);
   return rows.map(r => r.map(csvCell).join(',')).join('\n');
 }
 function backupFileName(ext){ return 'masarif-' + todayStr() + '.' + ext; }
@@ -2891,7 +2892,7 @@ function wipeAll(){
   try { localStorage.removeItem('masarif.snap.v1'); } catch(e) {}
   try { vlt = {}; vSave(); } catch(e) {}
   state = emptyState();
-  save(); render(); toast(vT('تحذف كلشي — من الهاتف و من السيرفر','Tout supprimer — du téléphone et du serveur'));
+  save(); render(); toast(vT('تمسح كلشي — من الهاتف و من السيرفر','Tout est effacé — du téléphone et du serveur'));
 }
 
 let toastTimer = null;
@@ -3253,6 +3254,7 @@ function ssTouch(){
   ssTimer = setTimeout(() => { ssPushLocal(false); }, 1500);
 }
 function ssLeave(expired){
+  if (!expired && ssOn() && !confirm(ssT('تخرج من المساحة المشتركة؟ الحركات اللي عندك كيبقاو فالهاتف.', 'Quitter l\'espace partagé ? Tes opérations restent sur le téléphone.'))) return;
   ss = {}; ssPushed = null; ssSave();
   if (typeof render === 'function') render();
   toast(expired ? ssT('انتهت الجلسة، عاود دخول المساحة', 'Session expirée, reconnecte-toi') : ssT('خرجت من المساحة المشتركة', 'Tu as quitté l\'espace partagé'));
@@ -3419,9 +3421,11 @@ function ssDoJoin(){
     /* كنصيفطو الحركات اللي عندنا باش الشريك يشوفها، و من بعد كنجيبو اللي عندو */
     ss.pushed = {}; ssSave();
     ssClose();
-    ssPushLocal(true).then(() => ssPullNow()).then(n => {
+    const beforeJoin = (state.movements || []).length;
+    ssPushLocal(true).then(() => ssPullNow()).then(() => {
+      const added = Math.max(0, (state.movements || []).length - beforeJoin);
       if (typeof render === 'function') render();
-      toast(ssT('دخلت للمساحة · ' + n + ' حركة جديدة', 'Espace rejoint · ' + n + ' nouvelle(s)'));
+      toast(ssT('دخلت للمساحة · ' + added + ' حركة جديدة', 'Espace rejoint · ' + added + ' nouvelle(s)'));
     });
   }).catch(() => toast(ssT('ما كاينش اتصال', 'Pas de connexion')));
 }
@@ -3947,6 +3951,11 @@ function vSnapRow(){
   .brand{min-width:0!important;flex:1 1 auto!important}
   .brand>b,.brand small{overflow-wrap:anywhere!important}
   .brand b{font-size:16px!important}
+}
+/* FAB ما يغطيش آخر كارت فالشاشات الضيقة */
+@media (max-width:359px){
+  .fab{width:48px;height:48px;border-radius:16px;left:10px;bottom:calc(70px + env(safe-area-inset-bottom))}
+  #view{padding-bottom:150px!important}
 }
 /* D7: تحت 360px الأرقام الطويلة كتتراكب — كنخليو الإحصائيات قائمة عمودية */
 @media (max-width:359px){
