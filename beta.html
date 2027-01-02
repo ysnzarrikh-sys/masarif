@@ -3503,7 +3503,9 @@ function snapRestore(i){
         done = extra.length
           ? ssRpc('ms_vault_push', { p_token: vlt.token, p_items: extra.map(m => ({ uid: m.id, title: '-', amount: 0, deleted: true, spent_on: day })) }).catch(() => null)
           : Promise.resolve(null);
-        done = done.then(() => { vlt.pushed = {}; vSave(); return vPush(true); }).catch(() => null);
+        /* الحالة فالذاكرة كتتبدل حتى هي، و إلا vPush(true) غادي يعاود يصيفط الحركات القديمة و يمسح أثر الـtombstones */
+        state = st;
+        vlt.pushed = {}; vSave();
       }
     }catch(e){}
     done.then(() => { setTimeout(() => location.reload(), 400); });
