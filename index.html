@@ -2560,21 +2560,21 @@ function openPayForm(id){
   const rows = (d.pays || []).slice().sort((a,b) => (b.date||'').localeCompare(a.date||''));
   openSheet(`
     <div class="handle"></div>
-    <h3>خلص ${esc(d.name)}</h3>
-    <p class="hint">المبلغ ${fmt(d.amount)} د.م · خلصت ${fmt(debtPaid(d))} د.م · <b>الباقي ${fmt(left)} د.م</b></p>
+    <h3>${vT('خلص','Régler')} ${esc(d.name)}</h3>
+    <p class="hint">${vT('المبلغ','Montant')} ${fmt(d.amount)} ${curSym()} · ${vT('خلصت','Payé')} ${fmt(debtPaid(d))} ${curSym()} · <b>${vT('الباقي','Reste')} ${fmt(left)} ${curSym()}</b></p>
     <div class="f2">
-      <label class="field"><small>المبلغ (د.م)</small><input id="pAmount" inputmode="decimal" value="${left > 0 ? left : ''}" placeholder="0"></label>
-      <label class="field"><small>التاريخ</small><input id="pDate" type="date" value="${todayStr()}"></label>
+      <label class="field"><small>${vT('المبلغ','Montant')} (${curSym()})</small><input id="pAmount" inputmode="decimal" value="${left > 0 ? left : ''}" placeholder="0"></label>
+      <label class="field"><small>${vT('التاريخ','Date')}</small><input id="pDate" type="date" value="${todayStr()}"></label>
     </div>
-    <label class="field"><small>ملاحظة (اختياري)</small><input id="pNote" maxlength="80" placeholder="مثلا: الشهر الأول"></label>
-    <button class="btn primary" data-act="pay-debt" data-id="${d.id}">سجّل الدفعة</button>
-    ${rows.length ? '<div class="divider"></div><h2 style="font-size:13px">الدفعات</h2>' + rows.map(pp => `
+    <label class="field"><small>${vT('ملاحظة (اختياري)','Note (facultatif)')}</small><input id="pNote" maxlength="80" placeholder="${vT('مثلا: الشهر الأول','Ex. : premier mois')}"></label>
+    <button class="btn primary" data-act="pay-debt" data-id="${d.id}">${vT('سجّل الدفعة','Enregistrer le paiement')}</button>
+    ${rows.length ? '<div class="divider"></div><h2 style="font-size:13px">' + vT('الدفعات','Paiements') + '</h2>' + rows.map(pp => `
       <div class="linkrow" style="border-top:0">
         <span><b class="num" dir="ltr">${esc(pp.date)}</b>${pp.note ? '<br><span class="muted">' + esc(pp.note) + '</span>' : ''}</span>
         <span class="row" style="gap:8px"><b class="num">${fmt(pp.amount)}</b>
-        <button class="btn ghost" style="padding:6px 10px;font-size:12px;color:var(--red)" data-act="del-pay" data-id="${d.id}" data-pid="${pp.id}">حذف</button></span>
+        <button class="btn ghost" style="padding:6px 10px;font-size:12px;color:var(--red)" data-act="del-pay" data-id="${d.id}" data-pid="${pp.id}">${vT('حذف','Supprimer')}</button></span>
       </div>`).join('') : ''}
-    <button class="btn ghost" data-act="debts" style="margin-top:10px">رجّع للديون</button>
+    <button class="btn ghost" data-act="debts" style="margin-top:10px">${vT('رجّع للديون','Retour aux dettes')}</button>
   `);
 }
 function payDebt(id){
@@ -2589,7 +2589,7 @@ function payDebt(id){
   d.pays.push({ id: uid('p'), date: String(date).slice(0,10), amount: Math.round(amt*100)/100, note: String(note).slice(0,80) });
   if(debtLeft(d) <= 0.001) d.settled = true;
   save(); openPayForm(id); render();
-  toast('تسجلت الدفعة');
+  toast(vT('تسجلت الدفعة','Paiement enregistré'));
 }
 function delPay(id, pid){
   const d = state.debts.find(x => x.id === id);
