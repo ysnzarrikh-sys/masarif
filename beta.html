@@ -2439,6 +2439,9 @@ function saveMovement(){
   curMonth = rec.date.slice(0,7);
   render();
   toast(wasEdit ? 'تعدلت الحركة' : 'تزادت الحركة');
+  if (typeof ssOn === 'function' && ssOn() && navigator.onLine === false) {
+    setTimeout(() => toast(ssT('تسجلت فالهاتف — غادي تتصيفط ملي يرجع الاتصال', 'Enregistré sur le téléphone — envoyé dès le retour du réseau')), 1400);
+  }
 }
 
 function togglePin(){
@@ -3067,6 +3070,7 @@ const SS_URL = 'https://rhwxkkilxdopjmvwyhaf.supabase.co';
 const SS_KEY = 'sb_publishable_ARD5mfY6Uv5Kc6i3fnnthg_gxqJcmbK';
 const SS_LS = 'masarif.ss.v1';
 let ss = ssLoad(), ssPushed = null, ssTimer = null, ssPullTimer = null, ssMerging = false;
+let ssPushWarned = false;
 function ssT(ar, fr){ return LANG === 'fr' ? fr : ar; }
 function ssLoad(){ try{ return JSON.parse(localStorage.getItem(SS_LS) || '{}') || {}; }catch(e){ return {}; } }
 function ssSave(){ try{ localStorage.setItem(SS_LS, JSON.stringify(ss)); }catch(e){} }
@@ -3112,9 +3116,13 @@ function ssPushLocal(all){
     note: (m.note || '').slice(0, 200)
   }));
   return ssRpc('ms_push', { p_session: ss.session, p_items: items }).then(r => {
-    if (r && r.ok) list.forEach(m => ssMarkPushed(m.id));
+    if (r && r.ok) { list.forEach(m => ssMarkPushed(m.id)); ssPushWarned = false; }
+    else if (!ssPushWarned) { ssPushWarned = true; toast(ssT('ما قدرناش نصيفطو، غادي نعاودو', 'Envoi impossible, on réessaiera')); }
     return r;
-  }).catch(() => null);
+  }).catch(() => {
+    if (!ssPushWarned) { ssPushWarned = true; toast(ssT('ما قدرناش نصيفطو، غادي نعاودو', 'Envoi impossible, on réessaiera')); }
+    return null;
+  });
 }
 function ssPushDelete(id){
   if (!ssOn() || !id) return Promise.resolve();
@@ -3176,6 +3184,16 @@ function ssPullNow(){
     return n;
   }).catch(() => 0);
 }
+window.addEventListener('offline', () => {
+  if (ssOn()) toast(ssT('بلا اتصال — كلشي كيتسجل فالهاتف و كيتصيفط ملي يرجع', 'Hors ligne — tout est enregistré et envoyé au retour du réseau'));
+});
+window.addEventListener('online', () => {
+  if (!ssOn()) return;
+  ssPushLocal(true).then(() => ssPullNow()).then(() => {
+    const pend = (state.movements || []).filter(m => !(ss.pushed || {})[m.id]).length;
+    toast(pend ? ssT('ما قدرناش نصيفطو، غادي نعاودو', 'Envoi impossible, on réessaiera') : ssT('رجع الاتصال — كلشي تصيفط', 'Réseau revenu — tout est envoyé'));
+  }).catch(() => toast(ssT('ما قدرناش نصيفطو، غادي نعاودو', 'Envoi impossible, on réessaiera')));
+});
 function ssTouch(){
   if (!ssOn() || ssMerging) return;
   if (ssTimer) clearTimeout(ssTimer);
