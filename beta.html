@@ -1977,7 +1977,14 @@ function settingsHTML(){
   `)}
 
   ${grp(T('التخطيط', 'Planification'), T('الأهداف و الحدود', 'Objectifs et limites'), `
-    ${row('goal-edit', T('أهداف الادخار', 'Objectifs d’épargne'), T('هدف بمبلغ و تاريخ، و التطبيق كيحسب شحال تعزل فالشهر', 'Un objectif avec montant et date ; l’app calcule le montant mensuel'), `<span class="muted" style="font-size:12px">${goalsList().length} ${T('هدف', 'objectif(s)')}</span>`)}
+    <div style="font-size:12.5px;font-weight:700;margin:2px 0 6px">${T('أهداف الادخار', 'Objectifs d’épargne')}</div>
+    ${goalsList().length ? goalsList().map(gg => { const gi = goalInfo(gg); return `<div class="goal" data-act="goal-edit" data-id="${gg.id}" style="cursor:pointer">
+      ${ringHTML(gi.pct)}
+      <div class="info"><b>${esc(gi.name)}</b>
+        <small><span class="num" dir="ltr">${fmt(gi.saved)} / ${fmt(gi.target)}</span> ${T('د.م', 'DH')}</small>
+        <small>${gi.left > 0 ? T('باقي', 'Reste') + ' <b class="num" style="color:var(--ink)">' + fmt(gi.perMonth) + '</b> ' + T('د.م ف الشهر', 'DH/mois') : T('وصلت للهدف ✓', 'Objectif atteint ✓')}</small>
+      </div></div>`; }).join('') : `<p class="hint">${T('بلا هدف — حدّد مبلغ و تاريخ و نتبعو معاك', 'Aucun objectif — fixe un montant et une date')}</p>`}
+    <button class="btn ghost" style="margin-top:8px" data-act="goal-edit">${T('+ هدف جديد', '+ Nouvel objectif')}</button>
     ${row('savings', T('الادخار الشهري', 'Épargne mensuelle'), T('شحال كتعزل هاد الشهر — كيتحسب من المتاح للصرف', 'Combien tu mets de côté ce mois — déduit du disponible'), `<b class="num" style="font-size:13px">${fmt(c.savings)} ${T('د.م', 'DH')}</b>`)}
     ${row('weekcap', T('السقف الأسبوعي', 'Plafond hebdomadaire'), T('حد للمصاريف اليومية فالأسبوع — صفر يعني بلا سقف', 'Limite des dépenses quotidiennes par semaine — zéro = sans limite'), `<span class="muted" style="font-size:12px">${Number(state.weekCap) > 0 ? fmt(state.weekCap) + ' ' + T('د.م', 'DH') : T('بلا سقف', 'Sans plafond')}</span>`)}
     ${row('cats-edit', T('الأصناف', 'Catégories'), T('زيد ولا بدل صنف مصروف ولا مدخول', 'Ajoute ou modifie une catégorie de dépense ou de revenu'), `<span class="muted" style="font-size:12px">${catsOf('expense').length} / ${catsOf('income').length}</span>`)}
@@ -3168,10 +3175,11 @@ function ssPullNow(){
     return n;
   }).catch(() => 0);
 }
-window.addEventListener('offline', () => {
+function ssWinOn(ev, fn){ try{ if (typeof window !== 'undefined' && window && typeof window.addEventListener === 'function') window.addEventListener(ev, fn); }catch(e){} }
+ssWinOn('offline', () => {
   if (ssOn()) toast(ssT('بلا اتصال — كلشي كيتسجل فالهاتف و كيتصيفط ملي يرجع', 'Hors ligne — tout est enregistré et envoyé au retour du réseau'));
 });
-window.addEventListener('online', () => {
+ssWinOn('online', () => {
   if (!ssOn()) return;
   ssPushLocal(true).then(() => ssPullNow()).then(() => {
     const pend = (state.movements || []).filter(m => !(ss.pushed || {})[m.id]).length;
