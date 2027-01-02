@@ -1097,6 +1097,7 @@ const ES = {
 '− Épargne mise de côté': '− Ahorro apartado'
 };
 const ES_PAT = [
+  [/^(\d+) personnes?$/, m => m[1] + (m[1] === '1' ? ' persona' : ' personas')],
   [/^(\d+) jours?$/, m => m[1] + (m[1] === '1' ? ' día' : ' días')],
   [/^(\d+) personne\(s\)$/, m => m[1] === '1' ? '1 persona' : m[1] + ' personas'],
   [/^Dépensé أقل بـ (.+)$/, m => 'Gastado ' + m[1] + ' menos'],
@@ -1708,6 +1709,8 @@ const EN = {
 '− Épargne mise de côté': '− Savings set aside'
 };
 const EN_PAT = [
+  [/^(\d+) personnes?$/, m => m[1] + (m[1] === '1' ? ' person' : ' people')],
+  [/^(\d+) personne\(s\)$/, m => m[1] + (m[1] === '1' ? ' person' : ' people')],
   [/^Dépenses dans d'autres devises : (.+) \(hors calcul de ce mois\)\.$/, m => 'Expenses in other currencies: ' + m[1] + ' (not counted this month).'],
   [/^Réparti (.+) sur (.+)$/, m => 'Allocated ' + m[1] + ' of ' + m[2]],
   [/^Jour (\d+) sur (\d+)$/, m => 'Day ' + m[1] + ' of ' + m[2]],
@@ -1799,11 +1802,11 @@ const I18N_PAT = [
   [/^(\d+) حركة$/, m => LANG === 'fr' ? (m[1] + (m[1]==='1' ? ' opération' : ' opérations')) : (m[1] + ' حركة')],
   [/^(\d+) التزام$/, m => LANG === 'fr' ? (m[1] + ' engagements') : (m[1] + ' التزام')],
   [/^(\d+) دين مفتوح$/, m => LANG === 'fr' ? (m[1] + ' dettes ouvertes') : (m[1] + ' دين مفتوح')],
-  [/^(\d+) واحد$/, m => LANG === 'fr' ? (m[1] + ' personne(s)') : (m[1] + ' شخص')],
+  [/^(\d+) واحد$/, m => LANG === 'fr' ? (m[1] + (m[1] === '1' ? ' personne' : ' personnes')) : LANG === 'en' ? (m[1] + (m[1] === '1' ? ' person' : ' people')) : LANG === 'es' ? (m[1] + (m[1] === '1' ? ' persona' : ' personas')) : (m[1] + ' شخص')],
   [/^حد (.+)$/, m => LANG === 'fr' ? ('Limite ' + (I18N[m[1]] ? I18N[m[1]][1] : m[1])) : ('حد ' + (I18N[m[1]] ? I18N[m[1]][0] : m[1]))],
   [/^باقي (.+)$/, m => LANG === 'fr' ? ('Reste ' + m[1]) : ('الباقي ' + m[1])],
   [/^مستحق ف (\d+) أيام$/, m => LANG === 'fr' ? ('Dû sous ' + m[1] + ' jour' + (m[1]==='1'?'':'s')) : ('مستحق خلال ' + m[1] + ' أيام')],
-  [/^آخر نسخة من (\d+) يوم$/, m => LANG === 'fr' ? ('Dernière copie il y a ' + m[1] + ' jour' + (m[1]==='1'?'':'s')) : LANG === 'en' ? ('Last copy ' + m[1] + ' day' + (m[1]==='1'?'':'s') + ' ago') : LANG === 'es' ? ('Última copia hace ' + m[1] + (m[1]==='1'?' día':' días')) : ('آخر نسخة منذ ' + m[1] + ' يوم')],
+  [/^آخر نسخة من (\d+) يوم$/, m => { var n = Number(m[1]); var ar = (n === 1 ? ' يوم' : (n >= 3 && n <= 10 ? ' أيام' : ' يوماً')); return LANG === 'fr' ? ('Dernière copie il y a ' + m[1] + ' jour' + (n===1?'':'s')) : LANG === 'en' ? ('Last copy ' + m[1] + ' day' + (n===1?'':'s') + ' ago') : LANG === 'es' ? ('Última copia hace ' + m[1] + (n===1?' día':' días')) : ('آخر نسخة منذ ' + m[1] + ar); }],
   [/^حتى (.+) · (\d+) شهر$/, m => LANG === 'fr' ? ('Jusqu\'à ' + trMonth(m[1]) + ' · ' + m[2] + ' mois') : ('حتى ' + m[1] + ' · ' + m[2] + ' شهر')],
   [/^حتى (.+)$/, m => LANG === 'fr' ? ('Jusqu\'à ' + trMonth(m[1])) : ('حتى ' + m[1])],
   [/^د.م · عليك$/, () => LANG === 'fr' ? 'DH · tu dois' : 'د.م · عليك'],
@@ -2766,7 +2769,7 @@ function capHTML(){
   const over = spent > cap;
   return `
   <section class="card">
-    <h2>السقف الأسبوعي <span class="muted">${masked() ? '••••' : fmt(cap)} د.م</span></h2>
+    <h2>${vT('السقف الأسبوعي','Plafond hebdomadaire','Weekly cap','Tope semanal')} <span class="muted">${masked() ? '••••' : fmt(cap)} ${vT('د.م','DH','DH','DH')}</span></h2>
     <div class="sub num">${vT('صرفت','Dépensé','Spent','Gastado')} ${masked() ? '••••' : fmt(spent)} ${vT('من','sur','of','de')} ${masked() ? '••••' : fmt(cap)} ${over ? vT('· تجاوزت السقف','· plafond dépassé','· cap exceeded','· tope superado') : ''}</div>
     <div class="bar" style="margin-top:8px"><i style="width:${pct}%;${over ? 'background:var(--red)' : ''}"></i></div>
   </section>`;
@@ -3646,7 +3649,7 @@ function setShopRemind(off){
   }
   state.shop.remindAt = when;
   save(); openShopSheet(); render();
-  toast(vT('تضبط التذكير على ','Rappel réglé sur ') + t);
+  toast(vT('تضبط التذكير على ','Rappel réglé sur ','Reminder set for ','Recordatorio fijado en ') + t);
   try{ if(window.Notification && Notification.permission === 'default') Notification.requestPermission(); }catch(e){}
 }
 function checkShopReminder(){
