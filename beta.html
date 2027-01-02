@@ -2934,7 +2934,7 @@ function openCountrySheet(){ LAST_SHEET_OPENER = function(){ try{ openCountryShe
     return '<button class="pickrow' + (on ? ' on' : '') + '" data-act="set-country" data-val="' + c.c + '" data-q="' + esc(c.ar + ' ' + c.fr + ' ' + c.c + ' ' + c.cur) + '">' +
       '<b>' + esc(countryName(c)) + '</b><small>' + c.cur + '</small></button>';
   });
-  openSheet(pickSheetHTML(LANG === 'fr' ? 'Pays' : 'البلد', LANG === 'fr' ? 'Chercher un pays…' : 'ابحث عن بلد…', rows));
+  openSheet(pickSheetHTML(LANG === 'es' ? 'País' : (LANG === 'fr' ? 'Pays' : 'البلد'), LANG === 'es' ? 'Buscar un país…' : (LANG === 'fr' ? 'Chercher un pays…' : 'ابحث عن بلد…'), rows));
 }
 function openCurrencySheet(){ LAST_SHEET_OPENER = function(){ try{ openCurrencySheet(); }catch(e){} };
   const rows = Object.keys(CUR).map(k => {
@@ -2944,7 +2944,7 @@ function openCurrencySheet(){ LAST_SHEET_OPENER = function(){ try{ openCurrencyS
     return '<button class="pickrow' + (on ? ' on' : '') + '" data-act="set-cur" data-val="' + k + '" data-q="' + esc(k + ' ' + CUR[k].name + ' ' + CUR[k].nameFr + ' ' + CUR[k].sym) + '">' +
       '<b>' + esc(main) + '</b><small>' + esc(side) + '</small></button>';
   });
-  openSheet(pickSheetHTML(LANG === 'fr' ? 'Devise' : 'العملة', LANG === 'fr' ? 'Chercher une devise…' : 'ابحث عن عملة…', rows));
+  openSheet(pickSheetHTML(LANG === 'es' ? 'Moneda' : (LANG === 'fr' ? 'Devise' : 'العملة'), LANG === 'es' ? 'Buscar una moneda…' : (LANG === 'fr' ? 'Chercher une devise…' : 'ابحث عن عملة…'), rows));
 }
 function openLangSheet(){ LAST_SHEET_OPENER = function(){ try{ openLangSheet(); }catch(e){} };
   const rows = [
@@ -2953,7 +2953,7 @@ function openLangSheet(){ LAST_SHEET_OPENER = function(){ try{ openLangSheet(); 
     '<button class="pickrow' + (LANG === 'en' ? ' on' : '') + '" data-act="set-lang" data-val="en" data-q="English anglais إنجليزية en"><b>' + (LANG === 'ar' ? 'الإنجليزية' : 'English') + '</b><small>EN</small></button>',
     '<button class="pickrow' + (LANG === 'es' ? ' on' : '') + '" data-act="set-lang" data-val="es" data-q="Español espagnol إسبانية es"><b>' + (LANG === 'ar' ? 'الإسبانية' : 'Español') + '</b><small>ES</small></button>'
   ];
-  openSheet(pickSheetHTML(LANG === 'en' ? 'Language' : (LANG === 'fr' ? 'Langue' : 'اللغة'), LANG === 'en' ? 'Search…' : (LANG === 'fr' ? 'Chercher…' : 'ابحث…'), rows));
+  openSheet(pickSheetHTML(LANG === 'es' ? 'Idioma' : (LANG === 'en' ? 'Language' : (LANG === 'fr' ? 'Langue' : 'اللغة')), LANG === 'es' ? 'Buscar…' : (LANG === 'en' ? 'Search…' : (LANG === 'fr' ? 'Chercher…' : 'ابحث…')), rows));
 }
 function cycleCurrency(){
   const order = ['MAD', 'EUR', 'USD'];
