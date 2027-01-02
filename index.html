@@ -1102,6 +1102,8 @@ const ES_PAT = [
   [/^Tu as (.+) DH mis de côté non répartis\. Reste par mois = reste ÷ nombre de mois\.$/, m => 'Tienes ' + m[1] + ' DH apartados sin repartir. Pendiente por mes = pendiente ÷ número de meses.'],
   [/^(janvier|février|mars|avril|mai|juin|juillet|août|septembre|octobre|novembre|décembre) (\d{4})$/, m => esOf(m[1]) + ' ' + m[2]],
   [/^Jour (\d+) sur (\d+)$/, m => 'Día ' + m[1] + ' de ' + m[2]],
+  [/^Jour (\d+) · (.+) · (.+) par an$/, m => 'Día ' + m[1] + ' · ' + esOf(m[2]) + ' · ' + m[3] + ' al año'],
+  [/^Jour (\d+) · (.+) · (.+)$/, m => 'Día ' + m[1] + ' · ' + esOf(m[2]) + ' · ' + esOf(m[3])],
   [/^(\d+) sur 3 mois consécutifs$/, m => m[1] + ' en 3 meses seguidos'],
   [/^Solde (.+) − engagements (.+)$/, m => 'Saldo ' + m[1] + ' − compromisos ' + m[2]],
   [/^Dépenses essentielles (.+) DH par mois$/, m => 'Gastos esenciales ' + m[1] + ' DH al mes'],
@@ -2421,7 +2423,7 @@ function renderTop(){
     const bar = document.querySelector('.topbar');
     if(bar){
       const co = countryInfo();
-      bar.innerHTML = '<button class="pill country" data-act="country-sheet" aria-label="' + vT('البلد','Country') + '">' + esc(countryName(co)) + '</button>' +
+      bar.innerHTML = '<button class="pill country" data-act="country-sheet" aria-label="' + vT('البلد','Pays','Country','País') + '">' + esc(countryName(co)) + '</button>' +
         '<button class="pill" data-act="cur-sheet" aria-label="العملة">' + esc(curPill()) + '</button>' +
         '<button class="pill" data-act="lang-sheet" aria-label="' + vT('اللغة','Langue','Language') + '">' + (LANG === 'ar' ? 'ع' : (LANG === 'en' ? 'EN' : (LANG === 'es' ? 'ES' : 'FR'))) + '</button>';
     }
@@ -2547,7 +2549,7 @@ function markKept(){
   cfg.done[k] = true;
   cfg.log[k] = 'kept';
   save(); render();
-  toast(vT('تم اقتطاع ' + fmt(amt) + ' قبل الإنفاق', 'Prélevé ' + fmt(amt) + ' avant dépense'));
+  toast(vT('تم اقتطاع ' + fmt(amt) + ' قبل الإنفاق', 'Prélevé ' + fmt(amt) + ' avant dépense', 'Set aside ' + fmt(amt) + ' before spending', 'Apartado ' + fmt(amt) + ' antes de gastar'));
 }
 function markSkipped(){
   const k = curMonthKey();
@@ -2833,7 +2835,7 @@ function addAsset(){
 }
 function delAsset(id){
   const a = assetsList().find(x => x.id === id);
-  if(!confirm(vT('تحذف ' + (a ? a.name : 'هاد الأصل') + '؟', 'Supprimer ' + (a ? a.name : 'cet actif') + ' ?'))) return;
+  if(!confirm(vT('تحذف ' + (a ? a.name : 'هاد الأصل') + '؟', 'Supprimer ' + (a ? a.name : 'cet actif') + ' ?', 'Delete ' + (a ? a.name : 'this asset') + '?', '¿Eliminar ' + (a ? a.name : 'este activo') + '?'))) return;
   state.assets = assetsList().filter(x => x.id !== id);
   save(); openNetWorth(); render();
   toast(vT('تحذف الأصل','Supprimer l\'actif'));
@@ -2931,7 +2933,7 @@ function pickSheetHTML(title, ph, rows){
   return '<h2 style="margin:8px 0 10px">' + title + '</h2>' +
     '<input id="sheetQ" type="search" autocomplete="off" placeholder="' + ph + '" aria-label="' + ph + '" style="width:100%;padding:11px 12px;border-radius:12px;border:1px solid var(--line);background:var(--bg);font:inherit;color:var(--ink);margin-bottom:10px">' +
     '<div class="picklist">' + rows.join('') + '</div>' +
-    '<div class="empty" id="pickEmpty" style="display:none">' + vT('لا توجد نتيجة', 'Aucun résultat', 'No results') + '</div>';
+    '<div class="empty" id="pickEmpty" style="display:none">' + vT('لا توجد نتيجة', 'Aucun résultat', 'No results', 'Sin resultados') + '</div>';
 }
 function openInfoSheet(kind){ LAST_SHEET_OPENER = function(){ try{ openInfoSheet(kind); }catch(e){} };
   const fr = LANG === 'fr';
@@ -4069,13 +4071,13 @@ function backupCSV(){
   state.movements.slice().sort((a,b) => (a.date||'').localeCompare(b.date||'')).forEach(m => {
     rows.push([L('حركة','Opération'), m.date, m.type === 'income' ? L('مدخول','Revenu') : L('مصروف','Dépense'), catName2(m.type, m.cat), m.amount, m.note || '']);
   });
-  state.commitments.forEach(c => rows.push([L('التزام','Engagement'), c.startMonth || '', c.kind === 'installment' ? L('تقسيط ' + (c.months||1) + ' شهر', 'Échéance ' + (c.months||1) + ' mois') : L('كل شهر','Mensuel'), c.name, c.amount, L('نهار ','Jour ') + (c.day||1)]));
+  state.commitments.forEach(c => rows.push([L('التزام','Engagement','Commitment','Compromiso'), c.startMonth || '', c.kind === 'installment' ? L('تقسيط ' + (c.months||1) + ' شهر', 'Échéance ' + (c.months||1) + ' mois', 'Instalment ' + (c.months||1) + ' months', 'Cuota ' + (c.months||1) + (c.months === 1 ? ' mes' : ' meses')) : L('كل شهر','Mensuel','Monthly','Mensual'), c.name, c.amount, L('نهار ','Jour ') + (c.day||1)]));
   (state.debts||[]).forEach(d => rows.push([L('دين','Dette','Debt'), d.date, d.dir === 'out' ? L('سلفت','Prêté','Lent') : L('تسلّفت','Emprunté','Borrowed'), d.name, d.amount, (d.settled ? L('تسدد','Réglée','Settled') : L('مفتوح','Ouverte','Open')) + (d.note ? ' · ' + d.note : '')]));
   Object.keys(state.budgets || {}).forEach(k => Object.keys(state.budgets[k]).forEach(cid => {
     rows.push([L('ميزانية','Budget'), k, L('حد','Limite'), catName(cid), state.budgets[k][cid], '']);
   }));
-  Object.keys(state.savings || {}).forEach(k => { if(state.savings[k]) rows.push([L('ادخار','Épargne'), k, L('عزل','Mis de côté'), '', state.savings[k], '']); });
-  if(state.goal) rows.push([L('هدف','Objectif'), state.goal.byMonth || '', L('هدف ادخار','Objectif épargne'), state.goal.name, state.goal.target, '']);
+  Object.keys(state.savings || {}).forEach(k => { if(state.savings[k]) rows.push([L('ادخار','Épargne','Savings','Ahorro'), k, L('عزل','Mis de côté','Set aside','Apartado'), '', state.savings[k], '']); });
+  if(state.goal) rows.push([L('هدف','Objectif','Goal','Objetivo'), state.goal.byMonth || '', L('هدف ادخار','Objectif épargne','Savings goal','Objetivo de ahorro'), state.goal.name, state.goal.target, '']);
   return rows.map(r => r.map(csvCell).join(',')).join('\n');
 }
 function backupFileName(ext){ return 'masarif-' + todayStr() + '.' + ext; }
@@ -4646,7 +4648,7 @@ function ssCard(){
       <div style="display:flex;gap:8px;flex-wrap:wrap;margin:10px 0">
         <button class="btn" type="button" onclick="ssCopyLink()">${ssT('انسخ الرابط', 'Copier le lien')}</button>
         <button class="btn" type="button" onclick="ssShareLink()">${ssT('صيفط للشريك', 'Envoyer au partenaire')}</button>
-        <button class="btn" type="button" onclick="ssPullNow().then(n=>toast(n?ssT('تحدّثت '+n+' حركة',''+n+' opération(s) mise(s) à jour'):ssT('كلشي محدّث','Tout est à jour')))">${ssT('حدّث دابا', 'Actualiser')}</button>
+        <button class="btn" type="button" onclick="ssPullNow().then(n=>toast(n?ssT('تحدّثت '+n+' حركة',''+n+' opération(s) mise(s) à jour',''+n+' operation(s) updated',''+n+(n === 1 ? ' operación actualizada' : ' operaciones actualizadas')):ssT('كلشي محدّث','Tout est à jour')))">${ssT('حدّث دابا', 'Actualiser')}</button>
       </div>
       <div class="muted" style="font-size:12.5px">${ssT('الأعضاء:', 'Membres :')} ${members.length ? esc(members.join(' · ')) : '—'}</div>
       ${ss.pin ? `<div class="muted" style="font-size:12.5px;margin-top:4px">${ssT('كود الدخول (PIN):', 'Code d\'entrée (PIN) :')} <b class="num" dir="ltr">${esc(String(ss.pin))}</b></div>` : ''}
@@ -4779,7 +4781,7 @@ function ssDoJoin(){
     ssPushLocal(true).then(() => ssPullNow()).then(() => {
       const added = Math.max(0, (state.movements || []).length - beforeJoin);
       if (typeof render === 'function') render();
-      toast(ssT('دخلت للمساحة · ' + added + ' حركة جديدة', 'Espace rejoint · ' + added + ' nouvelle(s)'));
+      toast(ssT('دخلت للمساحة · ' + added + ' حركة جديدة', 'Espace rejoint · ' + added + ' nouvelle(s)', 'Joined the space · ' + added + ' new', 'Te has unido al espacio · ' + added + (added === 1 ? ' nueva' : ' nuevas')));
     });
   }).catch(() => toast(ssT('ما كاينش اتصال', 'Pas de connexion')));
 }
@@ -5103,7 +5105,7 @@ function vaultCard(){
     <div style="margin-top:10px;padding:11px 12px;border:1px dashed var(--line,#ccc);border-radius:12px;font-size:12.5px;word-break:break-all" dir="ltr">${on ? esc(shown) : vT('ما كاينش بعد', 'Pas encore')}</div>
     <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">
       ${on ? `<button class="btn" type="button" onclick="vCopy()">${vT('انسخ الكود', 'Copier le code')}</button>
-      <button class="btn" type="button" onclick="vShare()">${vT('صيفطو لراسك', "Me l'envoyer", 'Send it to me')}</button>` : `<button class="btn pri" type="button" onclick="vInit().then(()=>{render();toast(vT('تصاوب كود الاسترجاع','Code créé'))})">${vT('صاوب كود الاسترجاع', 'Créer le code')}</button>`}
+      <button class="btn" type="button" onclick="vShare()">${vT('صيفطو لراسك', "Me l'envoyer", 'Send it to me', 'Enviármelo')}</button>` : `<button class="btn pri" type="button" onclick="vInit().then(()=>{render();toast(vT('تصاوب كود الاسترجاع','Code créé'))})">${vT('صاوب كود الاسترجاع', 'Créer le code')}</button>`}
     </div>
     <div class="divider"></div>
     <label class="field"><small>${vT('عندك كود من تيليفون آخر؟', "Un code d'un autre téléphone ?")}</small><input id="vCode" dir="ltr" placeholder="${vT('الكود', 'code', 'code', 'código')}…"></label>
@@ -5224,11 +5226,13 @@ function ssPullDebts(){
 /* ================= نسخة احتياطية فالسيرفر (يومية) ================= */
 function vSnapWhy(r){
   const why = (r && r.why) || '';
-  if (why === 'nocode') return vT('ما كاينش كود استرجاع — صاوبو الأول', 'Aucun code de récupération — crée-le d\'abord');
+  if (why === 'nocode') return vT('ما كاينش كود استرجاع — صاوبو الأول', 'Aucun code de récupération — crée-le d\'abord', 'No recovery code yet — create one first', 'Todavía no hay código de recuperación — créalo primero');
   if (why === 'soon') return vT('النسخة كتتصاوب مرة ف 20 ساعة — الجاية من بعد ' + ((r && r.hours) || 1) + ' ساعة',
-                                 'Une copie toutes les 20 h — prochaine dans ' + ((r && r.hours) || 1) + ' h');
-  if (why === 'empty') return vT('ما كاين حتى حركة باش نتصاوب نسخة', 'Aucune opération à copier');
-  return vT('ما تصاوبت حتى نسخة', 'Aucune copie créée');
+                                 'Une copie toutes les 20 h — prochaine dans ' + ((r && r.hours) || 1) + ' h',
+                                 'A copy every 20 h — next in ' + ((r && r.hours) || 1) + ' h',
+                                 'Una copia cada 20 h — la próxima en ' + ((r && r.hours) || 1) + ' h');
+  if (why === 'empty') return vT('ما كاين حتى حركة باش نتصاوب نسخة', 'Aucune opération à copier', 'No operation to copy', 'Ninguna operación que copiar');
+  return vT('ما تصاوبت حتى نسخة', 'Aucune copie créée', 'No copy created', 'Ninguna copia creada');
 }
 function vSnapMaybe(){
   if (!vOn()) return Promise.resolve({ok:false, why:'nocode'});
