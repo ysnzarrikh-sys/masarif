@@ -865,11 +865,11 @@ function normalizeState(s){
         type: type,
         cat: catOk(type, m.cat || 'other'),
         amount: Math.round(Number(m.amount)*100)/100,
-        note: (function(n){ n=(n||'').toString().slice(0,120); return /^(حركة|Opération|op\.)$/.test(n.trim()) ? '' : n; })(m.note),
+        note: (function(n){ n=(n||'').toString(); n=n.replace(/^⟦[A-Z]{3}⟧/, '').slice(0,120); return /^(حركة|Opération|op\.)$/.test(n.trim()) ? '' : n; })(m.note),
         createdAt: m.createdAt || new Date().toISOString(),
         pin: !!m.pin,
         billId: m.billId || null,
-        cur: CUR[m.cur] ? m.cur : 'MAD'
+        cur: (function(c, n){ const mm = String(n||'').match(/^⟦([A-Z]{3})⟧/); const k = mm ? mm[1] : c; return CUR[k] ? k : 'MAD'; })(m.cur, m.note)
       };
       });
     })() : [],
@@ -3209,8 +3209,11 @@ function ssMerge(items){
       ssMarkPushed(m.id);
       n++;
     } else if (upd && upd > (Date.parse(local.createdAt) || 0) + 1000) {
+      const sp = curSplit(it.note), inc = sp.note, mine = local.note || '';
       local.amount = Math.round(Number(it.amount) * 100) / 100;
-      local.note = it.note || local.note;
+      /* ملاحظة المستعمل ما تتخربش: إلا رجع نص مقطوع من نفس الملاحظة، كنخليو اللي عندنا */
+      if (inc && !(inc.length < mine.length && mine.indexOf(inc) === 0)) local.note = inc;
+      if (sp.cur) local.cur = sp.cur;
       local.date = String(it.spent_on || local.date).slice(0, 10);
       local.type = it.kind === 'income' ? 'income' : 'expense';
       local.createdAt = it.updated_at;
@@ -3368,10 +3371,25 @@ function ssCopyLink(){
   try{ navigator.clipboard.writeText(txt); toast(ssT('تنسخ الرابط', 'Lien copié')); }
   catch(e){ toast(txt); }
 }
+function shareOrCopy(msg, okMsg, cancelMsg){
+  if (navigator.share) {
+    return navigator.share({ text: msg }).then(() => { if (okMsg) toast(okMsg); return true; })
+      .catch(err => {
+        if (err && err.name === 'AbortError') { if (cancelMsg) toast(cancelMsg); return true; }
+        return copyFallback(msg);
+      });
+  }
+  return copyFallback(msg);
+}
+function copyFallback(msg){
+  try{ window.open('https://wa.me/?text=' + encodeURIComponent(msg), '_blank'); return true; }catch(e){}
+  try{ navigator.clipboard.writeText(msg); toast(vT('تنسخ النص', 'Texte copié')); return true; }catch(e){}
+  toast(msg);
+  return false;
+}
 function ssShareLink(pin){
   const msg = ssT('مساحة مشتركة فـمصاريف: ', 'Espace partagé dans Mes dépenses : ') + ssLink() + (pin ? ssT(' · الكود: ', ' · Code : ') + pin : '');
-  if (navigator.share) { navigator.share({ text: msg }).catch(() => {}); return; }
-  window.open('https://wa.me/?text=' + encodeURIComponent(msg), '_blank');
+  return shareOrCopy(msg, ssT('تصيفط الرابط', 'Lien partagé'), ssT('تلغى الإرسال', 'Envoi annulé'));
 }
 function ssOpenJoin(){
   const pre = new URLSearchParams(location.search).get('ss') || '';
@@ -3629,8 +3647,11 @@ function vMerge(items){
       if (!(m.amount > 0)) return;
       state.movements.push(m); byId[m.id] = m; vMark(m.id); n++;
     } else if (upd && upd > (Date.parse(local.createdAt) || 0) + 1000) {
+      const sp = curSplit(it.note), inc = sp.note, mine = local.note || '';
       local.amount = Math.round(Number(it.amount) * 100) / 100;
-      local.note = it.note || local.note;
+      /* ملاحظة المستعمل ما تتخربش: إلا رجع نص مقطوع من نفس الملاحظة، كنخليو اللي عندنا */
+      if (inc && !(inc.length < mine.length && mine.indexOf(inc) === 0)) local.note = inc;
+      if (sp.cur) local.cur = sp.cur;
       local.date = String(it.spent_on || local.date).slice(0, 10);
       local.type = it.kind === 'income' ? 'income' : 'expense';
       local.createdAt = it.updated_at;
@@ -3662,8 +3683,7 @@ function vCopy(){
 }
 function vShare(){
   const msg = vT('كود الاسترجاع ديال مصاريف: ', 'Code de récupération de Mes dépenses : ') + (vlt.token || '');
-  if (navigator.share) { navigator.share({ text: msg }).catch(() => {}); return; }
-  window.open('https://wa.me/?text=' + encodeURIComponent(msg), '_blank');
+  return shareOrCopy(msg, vT('تصيفط الكود', 'Code partagé'), vT('تلغى الإرسال', 'Envoi annulé'));
 }
 function vAdopt(){
   const inp = document.getElementById('vCode');
@@ -3889,6 +3909,27 @@ function vSnapRow(){
 .stats>div{display:flex!important;flex-direction:column!important;align-items:center!important;gap:2px!important;min-width:0}
 .stats small{display:block!important;white-space:normal!important;max-width:100%;overflow:visible!important;text-overflow:clip!important;line-height:1.2;margin:0!important;text-align:center}
 .stats b{display:block!important}
+/* D7: شاشات ضيقة (305–360) بأرقام طويلة */
+@media (max-width:400px){
+  .stats b,.kpi b,.hero .stats b{font-size:clamp(11px,3.2vw,15px)!important;overflow-wrap:anywhere!important;line-height:1.15!important;max-width:100%!important;white-space:normal!important}
+  .stats small,.kpi small{font-size:10.5px!important;overflow-wrap:anywhere!important;white-space:normal!important;text-align:center;line-height:1.2!important}
+  .kpi div{padding:10px 6px!important;min-width:0!important}
+  .kpi{grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:6px!important}
+  .hero .big{font-size:clamp(19px,6.6vw,36px)!important;flex-wrap:wrap!important;overflow-wrap:anywhere!important;letter-spacing:-.6px!important}
+  .hero{padding:16px 14px 14px!important}
+  .top{flex-wrap:wrap!important;row-gap:6px!important}
+  .brand{min-width:0!important;flex:1 1 auto!important}
+  .brand>b,.brand small{overflow-wrap:anywhere!important}
+  .brand b{font-size:16px!important}
+}
+/* D7: تحت 360px الأرقام الطويلة كتتراكب — كنخليو الإحصائيات قائمة عمودية */
+@media (max-width:359px){
+  .stats{grid-template-columns:1fr!important;gap:4px!important}
+  .stats>div{flex-direction:row!important;justify-content:space-between!important;align-items:baseline!important;gap:8px!important;text-align:start!important}
+  .stats small{text-align:start!important;flex:1 1 auto}
+  .stats b{text-align:end!important;flex:0 0 auto;white-space:nowrap!important;overflow-wrap:normal!important;font-size:14px!important}
+  .hero .stats div + div{border-inline-start:0!important;border-top:1px solid rgba(255,255,255,.14)!important;padding-top:4px}
+}
 </style>
 </body>
 </html>
